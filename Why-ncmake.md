@@ -16,7 +16,7 @@ Packaging a Nextcloud app is a solved problem — there are good tools for it al
 
 ## Compared to krankerl
 
-[krankerl](https://github.com/ChristophWurst/krankerl) is the established CLI for packaging and publishing Nextcloud apps — a Rust binary by Christoph Wurst. It does what it does, but it is a separate tool you have to install and keep updated, it runs your build straight on the host toolchain, and its scope ends at packaging, signing and publishing. ncmake does everything krankerl does and then a good deal more: its build tool — `make` — is already on every system, the build itself runs in throwaway containers so the host needs no PHP, Composer or npm, and the whole App Store and CI lifecycle is covered on top. The table lists ncmake's capabilities first and measures krankerl against each:
+[krankerl](https://github.com/ChristophWurst/krankerl) is the established CLI for packaging and publishing Nextcloud apps — a Rust binary by Christoph Wurst. It does what it does, but it is a separate binary you have to install (and one that has seen no functional change in years), it runs your build straight on the host toolchain, and its scope ends at packaging, signing and publishing. ncmake does everything krankerl does and then a good deal more: its build tool — `make` — is already on every system, the build itself runs in throwaway containers so the host needs no PHP, Composer or npm, and the whole App Store and CI lifecycle is covered on top. The table lists ncmake's capabilities first and measures krankerl against each:
 
 | Capability | ncmake | krankerl |
 |---|---|---|
@@ -39,6 +39,7 @@ Packaging a Nextcloud app is a solved problem — there are good tools for it al
 | Delete a release | `make delete-release` | — |
 | Install and auto-update CI workflows | yes, from upstream templates | — |
 | Self-updating, shared across all your apps | one cached Makefile, updated once for every app on the machine | upgrade the binary per machine |
+| License | MIT | GPL-3.0 |
 
 The honest summary: krankerl is enough if all you want is a native binary that packages and publishes, and you are content to install it, maintain a `krankerl.toml`, and build on a local toolchain. ncmake does that same packaging and publishing but derives the configuration from the app itself, runs every build in containers so the host stays clean, and wraps the whole App Store and CI lifecycle around it — the same job, reasoned out once and kept DRY. Both stage their build for reproducibility, both sign the App Store upload; neither is a fork or reimplementation of the other.
 
