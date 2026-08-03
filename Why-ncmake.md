@@ -29,7 +29,7 @@ Packaging a Nextcloud app is a solved problem — there are good tools for it al
 | Package the tarball | `make dist` | `krankerl package` |
 | Sign the package | `make sign` | `krankerl sign` |
 | Publish to the App Store | `make publish` — signs the exact downloaded bytes | `krankerl publish` |
-| Version bump | `make version` — validates against the latest tag and branches, syncs lockfiles | `krankerl version major/minor/patch` |
+| Version bump | `make version` — validates against the latest tag, opens the `ncmake/release/X.Y.Z` branch, bumps `info.xml` plus `package.json`/`composer.json` and the re-synced lockfiles, and commits it | `krankerl version major/minor/patch` — rewrites the version in `info.xml`, nothing else |
 | Changelog generation | `make changelog`, from your conventional commits | — |
 | Key and CSR generation | `make csr` | — |
 | Certificate registration | `make register` | — |
@@ -39,7 +39,7 @@ Packaging a Nextcloud app is a solved problem — there are good tools for it al
 | Delete a release | `make delete-release` | — |
 | Install and auto-update CI workflows | yes, from upstream templates | — |
 | Self-updating, shared across all your apps | one cached Makefile, updated once for every app on the machine | upgrade the binary per machine |
-| License | MIT | GPL-3.0 |
+| License | MIT ([REUSE compliant](https://api.reuse.software/info/github.com/ernolf/ncmake)) | GPL-3.0 |
 
 The honest summary: krankerl is enough if all you want is a native binary that packages and publishes, and you are content to install it, maintain a `krankerl.toml`, and build on a local toolchain. ncmake does that same packaging and publishing but derives the configuration from the app itself, runs every build in containers so the host stays clean, and wraps the whole App Store and CI lifecycle around it — the same job, reasoned out once and kept DRY. Both stage their build for reproducibility, both sign the App Store upload; neither is a fork or reimplementation of the other.
 
