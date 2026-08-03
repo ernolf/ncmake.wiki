@@ -25,7 +25,7 @@ Packaging a Nextcloud app is a solved problem — there are good tools for it al
 | Build environment | the commands run on your host | throwaway containers on the app's declared PHP/Node version; host needs no toolchain |
 | Shipped file set | a full copy filtered by `.nextcloudignore` (an exclude list) | an allowlist of runtime paths, with `.nextcloudignore` trimming within it |
 | Packaging is reproducible | yes — it stages into `build/artifacts`, not the working tree | yes — it stages into `build/stage`, and the same staging feeds `dist`, `rsync` and `cp` |
-| Version bump | `krankerl version major|minor|patch` | `make version` (validates against the latest tag, branches, syncs lockfiles) |
+| Version bump | `krankerl version major\|minor\|patch` | `make version` (validates against the latest tag, branches, syncs lockfiles) |
 | Changelog | — | `make changelog` generates the section from conventional commits |
 | Sign & publish | `krankerl sign`, `krankerl publish` (`--nightly`) | `make sign`, `make publish` (`GH=1`, `NIGHTLY=1`), signing the downloaded bytes |
 | CI workflows | — | installed, tracked and auto-updated from upstream templates |
@@ -39,6 +39,7 @@ The whole point of deriving everything from the app is that the app stops carryi
 - **`krankerl.toml`** or any equivalent build-recipe file — the build steps come from `composer.json` and `package.json`.
 - **A hand-written `Makefile`** full of build logic — the repository carries only the dozen-line stub, identical across every app.
 - **Bespoke packaging or exclude scripts** — the keep model plus `.nextcloudignore` define the shipped set.
+- **A per-app `release.yml` that re-lists the build steps, the includes and the excludes** — the copy-paste that sits, and quietly rots, in countless Nextcloud apps: the CI packaging drifts away from what the maintainer builds locally, and one day a release ships a file set nobody deployed. ncmake's `release.yml` carries no app-specific data at all. The shipped set comes from the keep model plus `.nextcloudignore`, the build is `make build && make dist`, and the tarball is found by glob, so the workflow is **byte-identical across every ncmake app**. Local build and CI release are the same code path by construction — they cannot disagree, because there is only one of them. The packaging is reasoned out once and lives in one place, instead of being re-derived, and silently diverging, in every repository.
 - **Hand-maintained `.github/workflows/*`** — they are installed from upstream templates and kept current by the [[workflow updater|Workflow updater]]; only genuinely app-specific workflows are written by hand.
 - **The `github-actions` ecosystem in `dependabot.yml`** — the updater owns `.github/workflows/`, so that entry comes out (npm and Composer stay under Dependabot).
 - **Routine `CHANGELOG.md` editing** — the release section is generated from the conventional commits since the last tag, then yours to extend by hand.
