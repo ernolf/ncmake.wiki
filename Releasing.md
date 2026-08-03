@@ -17,4 +17,4 @@ flowchart LR
 
 **`make tag`** (back on `main`, after the merge) refuses to re-tag, refuses when `CHANGELOG.md` has no `## [X.Y.Z]` section, shows a fat reminder that a tag freezes the current commit, then creates and pushes the **signed** `vX.Y.Z` tag after your confirmation.
 
-`make dist` builds the tarball to attach to the GitHub release; `make sign` (base64 signature) and `make release` (dist + sign) come from the [[App Store]] module.
+When you publish the GitHub release, the shipped release workflow builds and attaches the tarball asset for you [↗](https://github.com/ernolf/ncmake/wiki/Workflows#-the-ncmake-release-workflow); `make dist` produces the same tarball locally if you ever want to attach one by hand. `make sign` (base64 signature) and `make release` (dist + sign) come from the [[App Store]] module.
