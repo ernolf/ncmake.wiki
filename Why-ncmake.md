@@ -20,25 +20,25 @@ Packaging a Nextcloud app is a solved problem — there are good tools for it al
 
 | Capability | ncmake | krankerl |
 |---|---|---|
-| Build tool | `make`, already present on every Unix system | a Rust binary you install and update first (AUR, `.deb`, `cargo install`) |
-| Host toolchain for the build | none — composer and npm run in throwaway containers on the app's declared PHP/Node version | PHP, Composer and npm must be installed and correct on the host |
-| Build configuration | auto-detected from `composer.json` / `package.json`, overridable in `ncmake.mk` | hand-listed in `krankerl.toml` (`before_cmds`) |
-| Shipped file set | an allowlist of runtime paths (keep model), `.nextcloudignore` trims within it | a full copy of the tree minus a `.nextcloudignore` exclude list |
-| Reproducible staging | yes — one staged set feeds `dist`, `rsync` and `cp` alike | yes — stages into `build/artifacts` |
-| Runs in a CI runner | yes | yes |
-| Package the tarball | `make dist` | `krankerl package` |
-| Sign the package | `make sign` | `krankerl sign` |
-| Publish to the App Store | `make publish` — signs the exact downloaded bytes | `krankerl publish` |
-| Version bump | `make version` — validates against the latest tag, opens the `ncmake/release/X.Y.Z` branch, bumps `info.xml` plus `package.json`/`composer.json` and the re-synced lockfiles, and commits it | `krankerl version major/minor/patch` — rewrites the version in `info.xml`, nothing else |
-| Changelog generation | `make changelog`, from your conventional commits | — |
-| Key and CSR generation | `make csr` | — |
-| Certificate registration | `make register` | — |
-| List your releases | `make list-releases` / `list-releases-full` | — |
-| List an author's apps | `make list-for-author` | — |
-| Ratings and comments | `make ratings` | — |
-| Delete a release | `make delete-release` | — |
-| Install and auto-update CI workflows | yes, from upstream templates | — |
-| Self-updating, shared across all your apps | one cached Makefile, updated once for every app on the machine | upgrade the binary per machine |
+| Build tool | `make`, already present on every Unix system [↗](https://github.com/ernolf/ncmake/wiki/Getting-started#-the-bootstrap-stub-recommended) | a Rust binary you install and update first (AUR, `.deb`, `cargo install`) |
+| Host toolchain for the build | none — composer and npm run in throwaway containers on the app's declared PHP/Node version [↗](https://github.com/ernolf/ncmake/wiki/How-ncmake-understands-your-app#-the-container-runtime) | PHP, Composer and npm must be installed and correct on the host |
+| Build configuration | auto-detected from `composer.json` / `package.json`, overridable in `ncmake.mk` [↗](https://github.com/ernolf/ncmake/wiki/How-ncmake-understands-your-app#-what-is-read-and-from-where) | hand-listed in `krankerl.toml` (`before_cmds`) |
+| Shipped file set | an allowlist of runtime paths (keep model), `.nextcloudignore` trims within it [↗](https://github.com/ernolf/ncmake/wiki/Building-and-packaging#-packaging-the-shipped-file-set) | a full copy of the tree minus a `.nextcloudignore` exclude list |
+| Reproducible staging | yes — one staged set feeds `dist`, `rsync` and `cp` alike [↗](https://github.com/ernolf/ncmake/wiki/Building-and-packaging#-packaging-the-shipped-file-set) | yes — stages into `build/artifacts` |
+| Runs in a CI runner | yes [↗](https://github.com/ernolf/ncmake/wiki/Workflows#-the-ncmake-release-workflow) | yes |
+| Package the tarball | `make dist` [↗](https://github.com/ernolf/ncmake/wiki/Building-and-packaging#-packaging-the-shipped-file-set) | `krankerl package` |
+| Sign the package | `make sign` [↗](https://github.com/ernolf/ncmake/wiki/App-Store#-publishing-a-release) | `krankerl sign` |
+| Publish to the App Store | `make publish` — signs the exact downloaded bytes [↗](https://github.com/ernolf/ncmake/wiki/App-Store#-publishing-a-release) | `krankerl publish` |
+| Version bump | `make version` — validates against the latest tag, opens the `ncmake/release/X.Y.Z` branch, bumps `info.xml` plus `package.json`/`composer.json` and the re-synced lockfiles, and commits it [↗](https://github.com/ernolf/ncmake/wiki/Releasing) | `krankerl version major/minor/patch` — rewrites the version in `info.xml`, nothing else |
+| Changelog generation | `make changelog`, from your conventional commits [↗](https://github.com/ernolf/ncmake/wiki/Releasing) | — |
+| Key and CSR generation | `make csr` [↗](https://github.com/ernolf/ncmake/wiki/App-Store#-one-time-onboarding) | — |
+| Certificate registration | `make register` [↗](https://github.com/ernolf/ncmake/wiki/App-Store#-one-time-onboarding) | — |
+| List your releases | `make list-releases` / `list-releases-full` [↗](https://github.com/ernolf/ncmake/wiki/App-Store#-queries-and-housekeeping) | — |
+| List an author's apps | `make list-for-author` [↗](https://github.com/ernolf/ncmake/wiki/App-Store#-queries-and-housekeeping) | — |
+| Ratings and comments | `make ratings` [↗](https://github.com/ernolf/ncmake/wiki/App-Store#-queries-and-housekeeping) | — |
+| Delete a release | `make delete-release` [↗](https://github.com/ernolf/ncmake/wiki/App-Store#-queries-and-housekeeping) | — |
+| Install and auto-update CI workflows | yes, from upstream templates [↗](https://github.com/ernolf/ncmake/wiki/Workflows#-listing-installing-updating) | — |
+| Self-updating, shared across all your apps | one cached Makefile, updated once for every app on the machine [↗](https://github.com/ernolf/ncmake/wiki/Getting-started#-what-happens-when-you-run-make) | upgrade the binary per machine |
 | License | MIT ([REUSE compliant](https://api.reuse.software/info/github.com/ernolf/ncmake)) | GPL-3.0 |
 
 The honest summary: krankerl is enough if all you want is a native binary that packages and publishes, and you are content to install it, maintain a `krankerl.toml`, and build on a local toolchain. ncmake does that same packaging and publishing but derives the configuration from the app itself, runs every build in containers so the host stays clean, and wraps the whole App Store and CI lifecycle around it — the same job, reasoned out once and kept DRY. Both stage their build for reproducibility, both sign the App Store upload; neither is a fork or reimplementation of the other.
