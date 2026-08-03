@@ -28,9 +28,11 @@ Packaging a Nextcloud app is a solved problem — there are good tools for it al
 | Version bump | `krankerl version major\|minor\|patch` | `make version` (validates against the latest tag, branches, syncs lockfiles) |
 | Changelog | — | `make changelog` generates the section from conventional commits |
 | Sign & publish | `krankerl sign`, `krankerl publish` (`--nightly`) | `make sign`, `make publish` (`GH=1`, `NIGHTLY=1`), signing the downloaded bytes |
+| App Store onboarding | — (obtain the certificate by hand, then `login`) | `make csr` generates key and CSR, `make register` registers id and certificate |
+| App Store housekeeping | — | `make list-releases`, `list-for-author`, `ratings`, `delete-release` query and manage the account |
 | CI workflows | — | installed, tracked and auto-updated from upstream templates |
 
-The honest summary: if you want a single native binary that packages and publishes and you are happy to keep a `krankerl.toml` and a local toolchain, krankerl does that well. ncmake trades the binary for a shared Makefile, removes the per-app config and the host toolchain, and adds the CI-workflow and release lifecycle around the packaging. Both stage their build for reproducibility, both sign the app store upload; neither is a fork or reimplementation of the other.
+The honest summary: if you want a single native binary that packages and publishes and you are happy to keep a `krankerl.toml` and a local toolchain, krankerl does that well. ncmake trades the binary for a shared Makefile, removes the per-app config and the host toolchain, and adds the CI-workflow and release lifecycle — including App Store onboarding and housekeeping — around the packaging. Both stage their build for reproducibility, both sign the app store upload; neither is a fork or reimplementation of the other.
 
 ## DRY: which files an ncmake app stops carrying
 
