@@ -16,23 +16,31 @@ Packaging a Nextcloud app is a solved problem — there are good tools for it al
 
 ## Compared to krankerl
 
-[krankerl](https://github.com/ChristophWurst/krankerl) is the established CLI for packaging and publishing Nextcloud apps — a Rust binary by Christoph Wurst, and a good tool. ncmake covers the same ground for packaging, signing and publishing, so the differences are in *how*, not *whether*:
+[krankerl](https://github.com/ChristophWurst/krankerl) is the established CLI for packaging and publishing Nextcloud apps — a Rust binary by Christoph Wurst. It does what it does, but it is a separate tool you have to install and keep updated, it runs your build straight on the host toolchain, and its scope ends at packaging, signing and publishing. ncmake does everything krankerl does and then a good deal more: its build tool — `make` — is already on every system, the build itself runs in throwaway containers so the host needs no PHP, Composer or npm, and the whole App Store and CI lifecycle is covered on top. The table lists ncmake's capabilities first and measures krankerl against each:
 
-| | krankerl | ncmake |
+| Capability | ncmake | krankerl |
 |---|---|---|
-| Form | a compiled Rust binary you install (AUR, `.deb`, `cargo install`) | a `Makefile` fetched by a committed stub into a per-machine cache |
-| Build steps | listed in `krankerl.toml` (`[package] before_cmds`, e.g. `composer install`, `npm run build`) | auto-detected from `composer.json` / `package.json`; overridable in `ncmake.mk` |
-| Build environment | the commands run on your host | throwaway containers on the app's declared PHP/Node version; host needs no toolchain |
-| Shipped file set | a full copy filtered by `.nextcloudignore` (an exclude list) | an allowlist of runtime paths, with `.nextcloudignore` trimming within it |
-| Packaging is reproducible | yes — it stages into `build/artifacts`, not the working tree | yes — it stages into `build/stage`, and the same staging feeds `dist`, `rsync` and `cp` |
-| Version bump | `krankerl version major\|minor\|patch` | `make version` (validates against the latest tag, branches, syncs lockfiles) |
-| Changelog | — | `make changelog` generates the section from conventional commits |
-| Sign & publish | `krankerl sign`, `krankerl publish` (`--nightly`) | `make sign`, `make publish` (`GH=1`, `NIGHTLY=1`), signing the downloaded bytes |
-| App Store onboarding | — (obtain the certificate by hand, then `login`) | `make csr` generates key and CSR, `make register` registers id and certificate |
-| App Store housekeeping | — | `make list-releases`, `list-for-author`, `ratings`, `delete-release` query and manage the account |
-| CI workflows | — | installed, tracked and auto-updated from upstream templates |
+| Build tool | `make`, already present on every Unix system | a Rust binary you install and update first (AUR, `.deb`, `cargo install`) |
+| Host toolchain for the build | none — composer and npm run in throwaway containers on the app's declared PHP/Node version | PHP, Composer and npm must be installed and correct on the host |
+| Build configuration | auto-detected from `composer.json` / `package.json`, overridable in `ncmake.mk` | hand-listed in `krankerl.toml` (`before_cmds`) |
+| Shipped file set | an allowlist of runtime paths (keep model), `.nextcloudignore` trims within it | a full copy of the tree minus a `.nextcloudignore` exclude list |
+| Reproducible staging | yes — one staged set feeds `dist`, `rsync` and `cp` alike | yes — stages into `build/artifacts` |
+| Runs in a CI runner | yes | yes |
+| Package the tarball | `make dist` | `krankerl package` |
+| Sign the package | `make sign` | `krankerl sign` |
+| Publish to the App Store | `make publish` — signs the exact downloaded bytes | `krankerl publish` |
+| Version bump | `make version` — validates against the latest tag and branches, syncs lockfiles | `krankerl version major/minor/patch` |
+| Changelog generation | `make changelog`, from your conventional commits | — |
+| Key and CSR generation | `make csr` | — |
+| Certificate registration | `make register` | — |
+| List your releases | `make list-releases` / `list-releases-full` | — |
+| List an author's apps | `make list-for-author` | — |
+| Ratings and comments | `make ratings` | — |
+| Delete a release | `make delete-release` | — |
+| Install and auto-update CI workflows | yes, from upstream templates | — |
+| Self-updating, shared across all your apps | one cached Makefile, updated once for every app on the machine | upgrade the binary per machine |
 
-The honest summary: if you want a single native binary that packages and publishes and you are happy to keep a `krankerl.toml` and a local toolchain, krankerl does that well. ncmake trades the binary for a shared Makefile, removes the per-app config and the host toolchain, and adds the CI-workflow and release lifecycle — including App Store onboarding and housekeeping — around the packaging. Both stage their build for reproducibility, both sign the app store upload; neither is a fork or reimplementation of the other.
+The honest summary: krankerl is enough if all you want is a native binary that packages and publishes, and you are content to install it, maintain a `krankerl.toml`, and build on a local toolchain. ncmake does that same packaging and publishing but derives the configuration from the app itself, runs every build in containers so the host stays clean, and wraps the whole App Store and CI lifecycle around it — the same job, reasoned out once and kept DRY. Both stage their build for reproducibility, both sign the App Store upload; neither is a fork or reimplementation of the other.
 
 ## DRY: which files an ncmake app stops carrying
 
