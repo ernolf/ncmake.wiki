@@ -1,3 +1,3 @@
----
-
-<img src="https://cdn.jsdelivr.net/gh/ernolf/ncmake@main/img/ncmake-glyph.svg" height="14" alt=""> **[ncmake](https://github.com/ernolf/ncmake)** · MIT-licensed · [Report an issue](https://github.com/ernolf/ncmake/issues)
+<p align="center">
+<a href="https://github.com/ernolf/ncmake"><img src="https://cdn.jsdelivr.net/gh/ernolf/ncmake@main/img/ncmake-avatar.svg" width="24" align="middle" alt="ncmake"></a> &nbsp;🄯 2026 [ernolf] Raphael Gradenwitz &nbsp;·&nbsp; MIT-licensed &nbsp;·&nbsp; <a href="https://github.com/ernolf/ncmake/issues">Report an issue</a>
+</p>
