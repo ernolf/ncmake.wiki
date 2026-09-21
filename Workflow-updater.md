@@ -11,6 +11,7 @@ The [[workflow manager|Workflows]] lets you install and update your CI workflows
 - [When it runs](#-when-it-runs)
 - [What a run does](#-what-a-run-does)
 - [The pull request it opens](#-the-pull-request-it-opens)
+- [Rebasing its pull request](#-rebasing-its-pull-request)
 - [Why not Dependabot](#-why-not-dependabot)
 
 ## 🔍 What it does
@@ -59,6 +60,23 @@ If `make workflows-update` changed anything, the updater opens a pull request ti
 If nothing changed upstream, no pull request is opened and the run is quiet.
 
 Once you merge that pull request, the updater deletes its own `ncmake/ci/workflow-update` branch right away, so it never leaves a stale branch behind between runs. This is the updater tidying up after *itself* — it is a different mechanism from the repository-wide [[Automatically delete head branches|Deleting merged branches]] setting, which removes the head branch of *every* merged pull request. Either one keeps this branch from piling up; enabling both is harmless, as the branch is simply already gone by the time the other would act.
+
+## 💬 Rebasing its pull request
+
+When the updater's pull request has fallen behind your default branch, ask for a rebase by writing a comment on it:
+
+```text
+@ncmake-updater rebase
+```
+
+The updater reacts with 👀 as soon as it picks the comment up, and with 🚀 when it is through. What happens in between is not a rebase in the git sense: the update job runs again against the current default branch, regenerates the workflows there and lets `create-pull-request` rebuild `ncmake/ci/workflow-update` from that base, which gets you to the same place.
+
+> [!IMPORTANT]
+> Use the comment instead of GitHub's **Update with rebase** button. That button, like a `git rebase` in the runner, pushes commits that no key has signed, so the pull request loses its verified status and a branch protection that requires signed commits blocks the merge. The command goes through the API, where the app signs again, so every commit stays verified.
+
+Who may ask is what is checked: only a comment whose author association is `OWNER`, `MEMBER` or `COLLABORATOR` starts a run, so a passer-by cannot make the branch be rebuilt. Where it is written matters less, because the updater owns exactly one pull request and a comment addressed to it can only mean that one; comments on plain issues are ignored either way.
+
+The command is listed in the pull-request body as well, so it is at hand where you need it.
 
 ## 🤝 Why not Dependabot
 

@@ -9,13 +9,18 @@ Every target at a glance, and what a machine needs to run them.
 | Area | Targets |
 |---|---|
 | Release versioning | `version`, `changelog`, `tag` |
-| Build | `build`, `dist`, `composer ARGS=...`, `npm ARGS=...`, `reuse` |
+| Build | `build`, `dist`, `composer ARGS=...`, `npm ARGS=...`, `psalm [ARGS=...]`, `reuse` |
 | Local deploy | `rsync TARGET=...`, `cp TARGET=...` |
 | App Store (module) | `csr`, `register`, `publish`, `sign`, `release`, `list-releases`, `list-releases-full`, `list-for-author`, `delete-release`, `ratings` |
 | CI workflows (module) | `workflows-list`, `workflows-install W=...`, `workflows-update` |
+| GitHub CLI (module) | `gh-install` |
 | Utility | `clean`, `dist-clean`, `self-update`, `dev-init`, `dev-clean`, `help`, `help-<target>` |
 
 Targets marked `[m]` in the help are maintainer-only: they need repository write access and/or the App Store signing key. Everything else works for anyone who clones the app. The areas marked *(module)* come from the developer modules (`make dev-init`, see [[Workflows]] and [[App Store]]); without the modules those targets simply do not exist — which keeps the help of a plain checkout down to build, deploy and utility.
+
+`make psalm` runs `composer psalm` on the current composer image; install the dev tools once with `make composer ARGS=install` beforehand. `ARGS` is forwarded past composer's own options (`composer psalm -- ...`), so `make psalm ARGS="--show-info=true"` reaches psalm. Details on [[Building and packaging]].
+
+`make gh-install` sets up the official GitHub CLI package source and installs `gh`, following the [upstream install guide](https://github.com/cli/cli/blob/trunk/docs/install_linux.md). The package manager is auto-detected (apt, dnf5, dnf4, yum, zypper, pacman, apk, brew, conda); on Debian and Ubuntu the source is written in deb822 format with the signing key ASCII-armored inside the file and verified against the documented fingerprints. The target is idempotent and asks for privileges per step through sudo. `gh` is what `PR=1` needs, see [[Workflows]].
 
 ## ✅ Requirements
 
