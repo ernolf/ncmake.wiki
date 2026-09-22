@@ -10,6 +10,7 @@
 - [[Releasing]]
 - [[Per-app tuning]]
 - [[Target reference]]
+- [[AI assistant]]
 
 **CI workflows**
 

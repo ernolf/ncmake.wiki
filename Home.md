@@ -19,6 +19,7 @@ Everything is derived from the app itself, so there is nothing to configure for 
 - **[[Releasing]]** — `make version`, `make changelog`, `make tag`
 - **[[Per-app tuning]]** — `.nextcloudignore`, `ncmake.mk`, the full variable table
 - **[[Target reference]]** — every target and the requirements
+- **[[AI assistant]]** — the skill file that teaches an AI assistant how ncmake works
 
 **CI workflows**
 
