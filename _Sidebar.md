@@ -7,6 +7,7 @@
 - [[Getting started]]
 - [[How ncmake understands your app]]
 - [[Building and packaging]]
+- [[Bundle report]]
 - [[Releasing]]
 - [[Per-app tuning]]
 - [[Target reference]]

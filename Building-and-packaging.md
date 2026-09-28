@@ -35,6 +35,9 @@ make dist-clean && make build
 
 is the reproducible from-scratch build.
 
+> [!TIP]
+> Once `js/` is built, `make bundle-report` says what a browser actually downloads when a page of the app opens, and which packages those bytes come from. → **[[Bundle report]]**
+
 ## 📦 Packaging: the shipped file set
 
 What ends up in a release is defined as an **allowlist** (the keep model), not as an exclude list. Shipped are the standard app paths, each only when it exists:

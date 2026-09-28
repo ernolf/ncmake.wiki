@@ -7,6 +7,7 @@ This guide covers everything about GitHub Actions workflows in an ncmake app: th
 
 - [The developer module](#-the-developer-module)
 - [Where the workflows come from](#-where-the-workflows-come-from)
+- [The workflows ncmake ships](#-the-workflows-ncmake-ships)
 - [Listing, installing, updating](#-listing-installing-updating)
 - [Committing and opening a PR: `COMMIT` and `PR`](#-committing-and-opening-a-pr-commit-and-pr)
 - [Keeping them up to date automatically](#-keeping-them-up-to-date-automatically)
@@ -34,12 +35,49 @@ The manager knows two sources, and looks them up in this order:
 
 | Source | Content |
 |---|---|
-| `ncmake` | the workflows ncmake ships itself, currently the [release workflow](#-the-ncmake-release-workflow) |
+| `ncmake` | the [workflows ncmake ships itself](#-the-workflows-ncmake-ships): the release workflow, the updater, the branch cleanup and three generic lint gates |
 | `nextcloud` | the official [nextcloud/.github workflow templates](https://github.com/nextcloud/.github/tree/master/workflow-templates): lint-php, lint-info-xml, psalm-matrix, phpunit, reuse, block-unconventional-commits and many more |
 
 Discovery is live: the manager lists the sources via the GitHub API at run time, so a workflow added upstream appears in `make workflows-list` immediately — no ncmake update involved. On a name collision the `ncmake` source wins.
 
 The Nextcloud templates are worth a special note: they are largely **self-configuring**. `lint-php.yml`, for example, computes its PHP version matrix at CI run time from your `appinfo/info.xml` (via the `nextcloud-version-matrix` action), so the very same file works in every app — the same DRY principle the whole of ncmake is built on. Most templates install without any per-app patching.
+
+## 🧰 The workflows ncmake ships
+
+The `ncmake` source carries six workflows. Three drive ncmake's own machinery, three are generic lint gates that the Nextcloud templates do not cover:
+
+| Workflow | What it does | Check to require |
+|---|---|---|
+| `release.yml` | builds the release tarball and attaches it to the release, see [below](#-the-ncmake-release-workflow) | — |
+| `workflow-updater.yml` | opens the pull request that keeps the managed workflows current, see [[Workflow updater]] | — |
+| `branch-cleanup.yml` | deletes the head branch after its pull request is merged, see [[Deleting merged branches]] | — |
+| `lint-shell.yml` | `shellcheck` over every tracked shell script | `shellcheck` |
+| `lint-php-syntax.yml` | `php -l` over every tracked PHP file, on a version matrix | `php-lint-summary` |
+| `lint-vue-imports.yml` | refuses an import of the `@nextcloud/vue` package root instead of a per-component entry point | `@nextcloud/vue root imports` |
+
+The three lint gates find their own work with `git ls-files`, so there is nothing to configure and no path to list, and a repository that has nothing of that kind in it passes instead of failing. None of them reads `appinfo/info.xml` or `composer.json`, so they fit a plain repository just as well as a Nextcloud app.
+
+**`lint-shell`** takes `*.sh` and `*.bash` by extension and every other tracked file by shebang, so an extensionless command in `bin/` is linted too, and it runs `shellcheck -x` so a sourced library of functions is followed instead of being reported as an unknown source.
+
+**`lint-php-syntax`** exists because the Nextcloud template `lint-php.yml` cannot run outside a Nextcloud app: it derives its matrix from `appinfo/info.xml` and calls `composer run lint`. This one needs neither. The different name is deliberate: `ncmake` wins a name collision, so a generic `lint-php.yml` here would silently replace the Nextcloud template in every app that installs it.
+
+Which PHP versions are checked is resolved at run time, in this order:
+
+| Order | Source | How to set it |
+|---|---|---|
+| 1 | the repository variable `PHP_VERSIONS` | `gh variable set PHP_VERSIONS -b "8.2 8.4"` |
+| 2 | a `.php-version` file in the repository | one or more versions in the file |
+| 3 | the template default | `8.2 8.4`, edited in ncmake |
+
+Spaces, commas and semicolons all separate. Keeping the versions out of the file is what keeps the file byte-identical in every repository: the lock hash goes on matching, the status stays `installed`, and a PHP bump is a single edit in ncmake that the updater carries into every app. The matrix being dynamic has one consequence for branch protection: the matrix job names carry the version (`php-lint 8.4`) and change with it, so the check to require is the stable summary job `php-lint-summary`, never a matrix leg.
+
+**`lint-vue-imports`** fails a source file that reaches `@nextcloud/vue` through the package root, because the root pulls the whole library into the module graph and what survives is then a question of tree shaking rather than of what the app asked for. The per-component entry point is the fix:
+
+```js
+import NcButton from '@nextcloud/vue/components/NcButton'
+```
+
+The gate matches the specifier in its syntactic context (`from`, `import`, `require(`, `mock(`), so an entry-point path, a commented-out line and a config file that merely names the package in a rule all pass, and `node_modules/` and `vendor/` are skipped. In an app without a frontend it has nothing to check and reports so. What a root import actually costs in delivered bytes is what [[Bundle report]] measures.
 
 ## 📋 Listing, installing, updating
 
@@ -164,7 +202,7 @@ Like the bootstrap stub, the file carries ncmake's MIT header and is committed v
 
 ## ❓ FAQ
 
-**Which workflows should a typical ncmake app install?** The set the ncmake reference apps use: `release` (ncmake), plus `reuse`, `lint-php`, `lint-info-xml`, `lint-php-cs`, `psalm-matrix` and `block-unconventional-commits` from the Nextcloud templates. Apps with a frontend add `lint-eslint` and their node workflow; apps with PHPUnit tests add a phpunit template.
+**Which workflows should a typical ncmake app install?** The set the ncmake reference apps use: `release`, `workflow-updater`, `branch-cleanup` and `lint-shell` from the `ncmake` source, plus `reuse`, `lint-php`, `lint-info-xml`, `lint-php-cs`, `psalm-matrix` and `block-unconventional-commits` from the Nextcloud templates. Apps with a frontend add `lint-eslint`, their node workflow and `lint-vue-imports`; apps with PHPUnit tests add a phpunit template. A repository that is not a Nextcloud app takes `lint-php-syntax` in place of `lint-php`.
 
 **Can I keep hand-written workflows next to the managed ones?** Yes. Files the manager did not install show up as `unmanaged` in the list and are never touched by `workflows-update`.
 

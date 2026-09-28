@@ -16,6 +16,7 @@ Everything is derived from the app itself, so there is nothing to configure for 
 - **[[Getting started]]** — add ncmake to your app (the bootstrap stub)
 - **[[How ncmake understands your app]]** — what is read from `info.xml`, `composer.json`, `package.json`, `.gitignore`, and the container runtime
 - **[[Building and packaging]]** — `make build`, the allowlist keep model, deploying to a test instance
+- **[[Bundle report]]** — `make bundle-report`: what the browser loads per page, and which packages those bytes are
 - **[[Releasing]]** — `make version`, `make changelog`, `make tag`
 - **[[Per-app tuning]]** — `.nextcloudignore`, `ncmake.mk`, the full variable table
 - **[[Target reference]]** — every target and the requirements
