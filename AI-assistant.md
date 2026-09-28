@@ -25,7 +25,9 @@ The skill file is written against the live Makefile, not against this wiki:
 - the four container images, `PHP=min|max` and `RUNTIME=`
 - the keep model and what `check-build` does
 - the release order, the developer modules, the App Store module, the workflow manager and the updater
-- ten failure messages with cause and remedy
+- the four analysers: `bundle-report` and `build-audit` on the bundle, `consistency-audit` and `build-verify` on the checkout, and that none of them writes into the app
+- the workflows ncmake ships, and the three-line contract that adds a workflow source in `ncmake.mk`
+- fourteen failure messages with cause and remedy
 
 ## 🔒 What it does not let an assistant do
 

@@ -36,7 +36,7 @@ make dist-clean && make build
 is the reproducible from-scratch build.
 
 > [!TIP]
-> Once `js/` is built, `make bundle-report` says what a browser actually downloads when a page of the app opens, and which packages those bytes come from. → **[[Bundle report]]**
+> Once `js/` is built, `make bundle-report` says what a browser actually downloads when a page of the app opens, and which packages those bytes come from. → **[[Bundle analysis]]**
 
 ## 📦 Packaging: the shipped file set
 

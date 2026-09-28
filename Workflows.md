@@ -77,7 +77,7 @@ Spaces, commas and semicolons all separate. Keeping the versions out of the file
 import NcButton from '@nextcloud/vue/components/NcButton'
 ```
 
-The gate matches the specifier in its syntactic context (`from`, `import`, `require(`, `mock(`), so an entry-point path, a commented-out line and a config file that merely names the package in a rule all pass, and `node_modules/` and `vendor/` are skipped. In an app without a frontend it has nothing to check and reports so. What a root import actually costs in delivered bytes is what [[Bundle report]] measures.
+The gate matches the specifier in its syntactic context (`from`, `import`, `require(`, `mock(`), so an entry-point path, a commented-out line and a config file that merely names the package in a rule all pass, and `node_modules/` and `vendor/` are skipped. In an app without a frontend it has nothing to check and reports so. What a root import actually costs in delivered bytes is what [[Bundle analysis]] measures.
 
 ## 📋 Listing, installing, updating
 

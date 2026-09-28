@@ -1,0 +1,95 @@
+# 🔎 Checkout audit
+
+Two targets on the checkout itself, not on what it ships. `make consistency-audit` holds the statements the metadata makes against each other; `make build-verify` asks whether the build output committed to the repository comes from the source beside it.
+
+> [!TIP]
+> **TL;DR** — `make dev-init` once per machine, then `make consistency-audit` (a second, metadata only) and `make build-verify` (minutes: it installs and builds the checkout twice, outside your app). Both print a verdict with findings; `ARGS="--details"` adds the tables, `ARGS=--json` the machine-readable form, `make help-consistency-audit` and `make help-build-verify` the full option lists.
+
+- [What consistency-audit checks](#-what-consistency-audit-checks)
+- [What build-verify does](#-what-build-verify-does)
+- [Options](#-options)
+- [Where the analysers live](#-where-the-analysers-live)
+- [FAQ](#-faq)
+
+## 🧾 What consistency-audit checks
+
+An app states the same fact in several files, and each file is valid on its own. A linter checks one file against a rule and cannot see any of that; the audit holds the files against each other and reports where they disagree:
+
+- the version in `appinfo/info.xml` against the one in `package.json`
+- the PHP floor in `info.xml` against `composer.json`
+- the Node version in `package.json` against `.nvmrc` and against the installed workflows
+
+The second half is what a release needs and a checkout can be missing:
+
+- the `<repository>` and `<bugs>` links, the only way from a published release back to the project
+- a `<nextcloud>` range that names servers that exist, measured against the majors released when the analyser was last refreshed
+- a lockfile, and one rather than two
+- a licence stated the same way everywhere
+- a linter that a script calls while no configuration for it is in the tree
+
+Each of those is reported once, with the reason it matters, and never as a score. What the checkout does not state is named as not stated instead of being guessed at. The one exception is the list of released Nextcloud majors, which is written into the analyser because the audit reads no network at all, and the report names the month that list is from.
+
+It reads metadata only: no build, no install, no dependency tree, no bytes. That makes it useful on a fresh clone, and on an app that never heard of ncmake.
+
+## 🧪 What build-verify does
+
+It copies the tracked files into a scratch tree outside the app, installs the locked dependencies there, runs the build — twice — and compares what came out against what the checkout carries.
+
+Twice, because a single build cannot tell the two answers apart. A file that differs after one build was either built from another source or is written differently every time, and only a second build separates them: what both builds wrote byte for byte the same way is what this source produces, so a difference against the checkout is the checkout's. A file the two builds disagree on is named and gets no verdict, because no build reproduces it. `ARGS=--once` builds once and states the open question instead of answering it.
+
+Hashed file names are paired by content, so `app-3f9c1a2b.mjs` and `app-8b20de41.mjs` are read as one file under two names, and a reference that carries the hash counts as build metadata rather than a difference. A source map is compared as the map it is: what it was compiled from decides, the directory it records its sources under does not.
+
+The checkout is read and never written to — the build output in it stays where it is, nothing is installed into it, and the scratch tree is removed again.
+
+> [!IMPORTANT]
+> This is the one analyser that installs and builds, so it needs the network and takes minutes rather than a second. Where it runs it needs git and npm: the default node image carries both, a slim one does not.
+
+## 🎛️ Options
+
+`ARGS` is passed to the analyser; a bare word in it is the checkout to read (default: the current directory). For `consistency-audit`:
+
+| `ARGS` | What it does |
+|---|---|
+| *(none)* | this app |
+| `--details` | adds the tables behind the findings |
+| `"--details --top=0"` | and no row limit in those tables |
+| `--json` | the whole result, findings included, and nothing else |
+| `--help` | the analyser's own option list |
+
+For `build-verify`:
+
+| `ARGS` | What it does |
+|---|---|
+| *(none)* | this app, `js/` and `css/` |
+| `--build=dist` | another output directory |
+| `--details` | adds the per-file tables, with the byte counts of both builds |
+| `--once` | one build instead of two |
+| `--keep` | keeps the scratch tree and the log each build step writes |
+| `--json` | the whole result, findings included, and nothing else |
+| `--help` | the analyser's own option list |
+
+```sh
+make consistency-audit
+make build-verify ARGS="--details"
+make build-verify ARGS=--json > verify.json
+```
+
+`--keep` and the build logs only survive with `RUNTIME=bare` and Node on the host: in a container the scratch tree lives in the container's own `/tmp` and goes with it.
+
+Only the app itself is mounted into the container, so auditing a checkout outside it needs `RUNTIME=bare` too.
+
+## 📦 Where the analysers live
+
+`make dev-init` fetches `mk/audit.mk` along with the other **developer modules**, so someone who only clones your app to build it never sees these targets.
+
+The analysers are dependency-free ESM files and share the report core with the [[Bundle analysis]], so findings read the same way everywhere. They live in the per-machine ncmake cache, are fetched on first use and refreshed on the same TTL and ETag terms as the modules, and are mounted read-only at `/ncmake` into the throwaway Node container. The fetch happens only when one of the targets is on the command line, so no other target in any app pays for it.
+
+## ❓ FAQ
+
+**Why does `build-verify` flag a file in `js/` when `js/` is git-ignored?** Because `make dist` packs the working tree: a stale build in it ships. The finding is about the bytes a release would carry, not about what git tracks.
+
+**What do I do with a differing file?** `make dist-clean && make build`, then commit what the build wrote. Run `build-verify` again and the file is identical.
+
+**A file is named as not reproducible. Is that my bug?** Not necessarily: a build that writes a timestamp or an unstable order into its output differs from itself. The verifier names such a file and passes no verdict on it, because nothing can be concluded from a build that does not reproduce.
+
+**Can CI run them?** `consistency-audit` costs a second and reads no network, which makes it cheap anywhere. `build-verify` installs and builds twice, so it belongs in a job that is allowed to take minutes. Both are reporting targets, not gates: use `ARGS=--json` for a machine-readable result.
