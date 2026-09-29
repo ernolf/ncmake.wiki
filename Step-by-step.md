@@ -82,7 +82,16 @@ make register    # register id and certificate once the certificate is issued
 
 → **[[App Store]]**
 
-## 10. Cut a release
+## 10. Mark the app as signed (optional, once per app)
+
+```sh
+make integrity-enable    # copies the public certificate to .ncmake/certificate.crt
+git add .ncmake/certificate.crt
+```
+
+From then on every release carries `appinfo/signature.json`, the hash list the Nextcloud server's integrity check reads: `make tag` produces it locally, where the key is, and the release workflow verifies it before it packs. → **[[Integrity signature]]**
+
+## 11. Cut a release
 
 ```sh
 make version     # on main: bump, branch ncmake/release/X.Y.Z, sync lockfiles
@@ -102,4 +111,4 @@ make publish GH=1
 
 ## From here on
 
-The updater keeps your workflows current, branch cleanup keeps the repository tidy, and each new release is steps 10 again. Everything else stays derived from the app — there is no scaffolding to maintain. → **[[Why ncmake]]**
+The updater keeps your workflows current, branch cleanup keeps the repository tidy, and each new release is step 11 again. Everything else stays derived from the app — there is no scaffolding to maintain. → **[[Why ncmake]]**

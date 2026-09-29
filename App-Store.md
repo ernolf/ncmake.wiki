@@ -35,6 +35,8 @@ All credentials live in one directory, `~/.nextcloud/certificates/` by default (
 
 `make help` shows for each of the three whether it was found (green check or red cross, with the real filename), so a missing piece is visible before any target fails.
 
+The same certificate and key are what the `integrity` module uses for `appinfo/signature.json` — one app, one certificate, and the server finds inside that file the very certificate the store verified the tarball against. See [[Integrity signature]].
+
 > [!IMPORTANT]
 > The key signs everything the App Store trusts about your app. Keep the directory out of every repository and back it up privately; a lost key means a new certificate request, a leaked key means strangers can publish releases in your app's name.
 
@@ -72,6 +74,8 @@ For a manually assembled release there are the building blocks:
 make sign       # sign the local tarball from make dist, print the base64 signature
 make release    # dist + sign in one step
 ```
+
+For an app marked as signed, `publish` has one more step at the very end: once the store has answered `200` or `201`, it deletes the gist that carried `appinfo/signature.json` to the release runner. Not earlier, so a release job that failed for an unrelated reason stays re-runnable — [[Integrity signature]].
 
 ## 🌙 Nightly releases
 

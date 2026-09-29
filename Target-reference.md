@@ -14,11 +14,12 @@ Every target at a glance, and what a machine needs to run them.
 | Bundle analysis (module) | `bundle-report [ARGS=...]`, `build-audit [ARGS=...]` |
 | Checkout audit (module) | `consistency-audit [ARGS=...]`, `build-verify [ARGS=...]` |
 | App Store (module) | `csr`, `register`, `publish`, `sign`, `release`, `list-releases`, `list-releases-full`, `list-for-author`, `delete-release`, `ratings` |
+| Integrity signature (module) | `integrity-enable`, `integrity-sign`, `integrity-check`, `dist-signed` |
 | CI workflows (module) | `workflows-list`, `workflows-install W=...`, `workflows-update` |
 | GitHub CLI (module) | `gh-install` |
 | Utility | `clean`, `dist-clean`, `self-update`, `dev-init`, `dev-clean`, `help`, `help-<target>` |
 
-Targets marked `[m]` in the help are maintainer-only: they need repository write access and/or the App Store signing key. Everything else works for anyone who clones the app. The areas marked *(module)* come from the developer modules (`make dev-init`, see [[Workflows]], [[App Store]], [[Bundle analysis]] and [[Checkout audit]]); without the modules those targets simply do not exist — which keeps the help of a plain checkout down to build, deploy and utility.
+Targets marked `[m]` in the help are maintainer-only: they need repository write access and/or the App Store signing key. Everything else works for anyone who clones the app. The areas marked *(module)* come from the developer modules (`make dev-init`, see [[Workflows]], [[App Store]], [[Bundle analysis]], [[Checkout audit]] and [[Integrity signature]]); without the modules those targets simply do not exist — which keeps the help of a plain checkout down to build, deploy and utility.
 
 `make psalm` runs `composer psalm` on the current composer image; install the dev tools once with `make composer ARGS=install` beforehand. `ARGS` is forwarded past composer's own options (`composer psalm -- ...`), so `make psalm ARGS="--show-info=true"` reaches psalm. Details on [[Building and packaging]].
 
@@ -27,6 +28,8 @@ Targets marked `[m]` in the help are maintainer-only: they need repository write
 `make consistency-audit` holds the statements the metadata makes against each other and names what a release still needs; it reads metadata only, no build and no network. `make build-verify` copies the tracked files into a scratch tree outside the app, installs and builds them twice and compares the result against the build output the checkout carries, so it is the one analyser that needs the network and takes minutes. Details: [[Checkout audit]].
 
 All four analysers run in the throwaway Node container and are mounted in from the ncmake cache, so the host needs no Node toolchain and nothing is written into the app.
+
+`make integrity-enable` marks an app as signed by putting the public certificate in the repository as `.ncmake/certificate.crt`; from then on `make tag` offers to produce `appinfo/signature.json` — the per-file hash list the Nextcloud server's integrity check reads — and the release workflow verifies it before it packs. `make integrity-sign` and `make integrity-check` are the two halves on their own (`DIR=<path>` for a tree that already exists, `TARBALL=<file>` for a packed release), `make dist-signed` is stage + sign + check + tarball in one go. The module adds two more targets that are only ever run as a step of another: `integrity-tag` inside `make tag`, `integrity-gist-drop` inside `make publish`. Everything about it, including why the signing key never reaches CI: [[Integrity signature]].
 
 `make gh-install` sets up the official GitHub CLI package source and installs `gh`, following the [upstream install guide](https://github.com/cli/cli/blob/trunk/docs/install_linux.md). The package manager is auto-detected (apt, dnf5, dnf4, yum, zypper, pacman, apk, brew, conda); on Debian and Ubuntu the source is written in deb822 format with the signing key ASCII-armored inside the file and verified against the documented fingerprints. The target is idempotent and asks for privileges per step through sudo. `gh` is what `PR=1` needs, see [[Workflows]].
 

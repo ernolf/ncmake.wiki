@@ -194,7 +194,9 @@ The rewrite is applied before the file is hashed, so it is invisible to the stat
 
 `release.yml` — the one workflow the `ncmake` source itself provides — builds the release tarball in CI. It carries no app-specific data: the shipped file set comes entirely from ncmake (keep model + `.nextcloudignore`), so the file is byte-identical across all ncmake apps.
 
-The workflow triggers on `release: published` (attaches `<app_id>-<version>.tar.gz` to the release) and on `workflow_dispatch` (produces the same tarball as a downloadable artifact for inspection, without publishing). The whole build is `make build && make dist`; the tarball is located by glob, so nothing in the file names the app.
+The workflow triggers on `release: published` (attaches `<app_id>-<version>.tar.gz` to the release) and on `workflow_dispatch` (produces the same tarball as a downloadable artifact for inspection, without publishing). The whole build is `make build` and then `make dist`; the tarball is located by glob, so nothing in the file names the app.
+
+For an app marked as signed it does two more things on a published release. It reads the gist id out of the tag message and fetches `appinfo/signature.json` from there — unauthenticated, so nothing about signing needs a secret or a wider permission — and it runs `make integrity-check` in front of `make dist`, so nothing is packed that did not verify. A release whose tag names no signature while `.ncmake/certificate.crt` is committed fails the job instead of attaching an unsigned tarball. It also prints the age of the tag into the job summary. The full flow, and why the signing key stays out of CI: [[Integrity signature]].
 
 `make` runs on the runner host, not in a job container: `ubuntu-latest` already carries podman (which ncmake uses for the build containers) plus git, curl, rsync, tar and python3, so the workflow needs no `setup-*` steps and no toolchain of its own. `contents: write` is the only permission, for the release upload; no secrets beyond the automatic `GITHUB_TOKEN`.
 

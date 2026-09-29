@@ -10,6 +10,7 @@
 - [[Bundle analysis]]
 - [[Checkout audit]]
 - [[Releasing]]
+- [[Integrity signature]]
 - [[Per-app tuning]]
 - [[Target reference]]
 - [[AI assistant]]

@@ -60,6 +60,8 @@ flowchart LR
 
 `make dist` materializes the file set once into a staging directory and packs it; `make rsync` and `make cp` deploy the very same staging directory. One mechanism, one source of truth: what you deploy for testing is byte-for-byte what a release ships.
 
+That staging directory is also what gets hashed when an app carries a server-side integrity signature: `appinfo/signature.json` is written into the staged tree, never into the checkout, so the hashed file set is the shipped file set. See [[Integrity signature]].
+
 ## 🚀 Deploying to a test instance
 
 ```sh

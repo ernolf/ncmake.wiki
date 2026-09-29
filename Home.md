@@ -19,6 +19,7 @@ Everything is derived from the app itself, so there is nothing to configure for 
 - **[[Bundle analysis]]** — `make bundle-report`: what the browser loads per page; `make build-audit`: why it is that size
 - **[[Checkout audit]]** — `make consistency-audit`: whether the metadata agrees with itself; `make build-verify`: whether the committed build output comes from the source
 - **[[Releasing]]** — `make version`, `make changelog`, `make tag`
+- **[[Integrity signature]]** — `appinfo/signature.json` for the server's integrity check, signed at tag time and verified in the runner, without the key ever reaching CI
 - **[[Per-app tuning]]** — `.nextcloudignore`, `ncmake.mk`, the full variable table
 - **[[Target reference]]** — every target and the requirements
 - **[[AI assistant]]** — the skill file that teaches an AI assistant how ncmake works
