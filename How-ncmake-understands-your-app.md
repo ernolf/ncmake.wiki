@@ -8,7 +8,7 @@ Nothing is configured twice, everything is read from files your app has anyway.
 |---|---|
 | App id | `<id>` in `appinfo/info.xml` |
 | Version | `<version>` in `appinfo/info.xml` |
-| PHP build needed? | `composer.json` declares runtime requirements (anything besides `php` and `ext-*`) |
+| PHP build needed? | `composer.json` declares runtime requirements (anything besides `php`, `ext-*` and `bamarni/composer-bin-plugin`) |
 | Frontend build needed? | `package.json` has a `build` script |
 | Is `js/` (or `vendor/`) a build artifact? | `.gitignore` (evaluated via `git check-ignore`) |
 | PHP container images | build image from the min-version in `appinfo/info.xml`; analysis on the current composer image |

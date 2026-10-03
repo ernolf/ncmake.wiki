@@ -10,7 +10,7 @@ make build
 
 runs the detected build commands, each in its container:
 
-- `composer install --no-dev --no-scripts --prefer-dist --no-progress` when `composer.json` declares runtime requirements
+- `composer install --no-dev --prefer-dist --no-progress` when `composer.json` declares runtime requirements; the app's own `post-install-cmd` runs with it, which is where an app moves dependencies into a prefixed namespace under `lib/Vendor`
 - `npm ci && npm run build` when `package.json` has a `build` script
 
 When a side does not apply, it is skipped with a note. Apps with special build steps override the commands in `ncmake.mk` (see [[Per-app tuning]]).
