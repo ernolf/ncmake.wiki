@@ -20,3 +20,29 @@ flowchart LR
 When you publish the GitHub release, the shipped release workflow builds and attaches the tarball asset for you [↗](https://github.com/ernolf/ncmake/wiki/Workflows#-the-ncmake-release-workflow); `make dist` produces the same tarball locally if you ever want to attach one by hand. `make sign` (base64 signature) and `make release` (dist + sign) come from the [[App Store]] module.
 
 For an app marked as signed, `make tag` has one more step: after your confirmation it offers to produce `appinfo/signature.json`, the hash list the Nextcloud server's integrity check reads, and names the signature in the tag message so the release workflow can verify it before it packs. The signing key stays on your machine throughout — [[Integrity signature]] has the whole flow.
+
+## Maintenance lines
+
+When `main` moves on, for example to 0.8 with a higher Nextcloud floor, users on older servers stay on the previous line. That line gets its own `stable*` branch and its own releases:
+
+```mermaid
+flowchart LR
+    A["make stable-branch<br>(on main)"] -- "stableX.Y from the<br>newest vX.Y.* tag" --> B[protect the branch]
+    B --> C["PRs against stableX.Y<br>(backports, max-version)"]
+    C --> D["make version / changelog / tag<br>on stableX.Y"]
+    D --> E["GitHub release<br>not marked as latest"]
+```
+
+**`make stable-branch`** (run on `main`) lists the release lines that exist as tags, each with its newest tag, and prompts for the line to maintain (`X.Y`). It refuses a line without a tag, the current line of `main`, a newer one, and a `stableX.Y` that already exists locally or on origin. The branch starts at the newest tag of the line, never at `main`, so it carries nothing that the line never shipped. Before anything is created it shows the Nextcloud and PHP ranges of the app at that tag next to those of `main`. When the line still reaches into the Nextcloud versions `main` covers, it says so: with `main` requiring Nextcloud 34, the line usually ends at 33, and setting `max-version="33"` is the first PR against the new branch. After your confirmation it creates the branch, pushes it and lists the next steps.
+
+**Protect the branch** on GitHub like `main`, so changes reach it only through pull requests.
+
+**Backports** are pull requests against `stableX.Y`. `git cherry-pick -x` records the original commit in the message:
+
+```
+git switch -c <branch> stableX.Y && git cherry-pick -x <commit>
+```
+
+**Releasing from the line** is the flow above, with `stableX.Y` in place of `main`. `make version` runs on the `stable*` branch, keeps the major.minor of the line and compares against the tags reachable from the branch, so 0.7.4 is valid although 0.8.0 exists. `make changelog` starts at the newest tag of the line, not at the newest tag of the repository. `make tag` runs on `stableX.Y` after the merge and reminds you of the one difference on GitHub: untick **Set as the latest release** when you publish, or the release page shows the older line above the current one.
+
+The workflows on a `stable*` branch stay as they were at the tag it started from. Comment-triggered and scheduled workflows always run from the default branch, so the workflow targets stay on `main`.

@@ -8,7 +8,7 @@ Every target at a glance, and what a machine needs to run them.
 
 | Area | Targets |
 |---|---|
-| Release versioning | `version`, `changelog`, `tag` |
+| Release versioning | `version`, `changelog`, `tag`, `stable-branch` |
 | Build | `build`, `dist`, `composer ARGS=...`, `npm ARGS=...`, `psalm [ARGS=...]`, `reuse` |
 | Local deploy | `rsync TARGET=...`, `cp TARGET=...` |
 | Bundle analysis (module) | `bundle-report [ARGS=...]`, `build-audit [ARGS=...]` |
