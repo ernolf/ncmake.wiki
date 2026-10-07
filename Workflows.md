@@ -127,7 +127,7 @@ By default both `workflows-install` and `workflows-update` do exactly one thing:
 | `make workflows-install W="…" COMMIT=1` | ✅ | ✅ | | |
 | `make workflows-install W="…" PR=1` | ✅ | ✅ | ✅ | ✅ |
 
-**`COMMIT=1` — commit on a branch, stop before pushing.** Starting from `main`, it creates the branch (`ncmake/ci/workflow-update` for update, `ncmake/ci/workflows-install` for install), refreshes or installs there, and commits with a `Signed-off-by`. The commit message is a fixed first line plus **one bullet per file that actually changed**, read straight from the staged diff:
+**`COMMIT=1` — commit on a branch, stop before pushing.** Starting from `main` or a `stable*` branch, it creates the branch (`ncmake/ci/workflow-update` for update, `ncmake/ci/workflows-install` for install), refreshes or installs there, and commits with a `Signed-off-by`. The commit message is a fixed first line plus **one bullet per file that actually changed**, read straight from the staged diff:
 
 ```text
 ci: update managed CI workflows from upstream
@@ -136,14 +136,23 @@ ci: update managed CI workflows from upstream
 - lint-php.yml
 ```
 
-Then it **prints the exact `git push` command and stops** — nothing leaves your machine. This is the whole point of the separate flag: you can inspect the commit, `git commit --amend` to add or adjust something, and push when you are ready. If nothing changed, the branch is discarded and `main` is left untouched.
+Then it **prints the exact `git push` command and stops** — nothing leaves your machine. This is the whole point of the separate flag: you can inspect the commit, `git commit --amend` to add or adjust something, and push when you are ready. If nothing changed, the branch is discarded and the branch you started from is left untouched.
 
 Before it starts, it checks that the branch does not already exist — locally or on `origin`. If it does, it **stops immediately**, without refreshing, committing or pushing, and tells you how to proceed: a branch on `origin` may carry an open pull request, or be a merged one that was never deleted. Either merge or close its pull request, or delete the branch (`git push origin --delete <branch>`), then run the target again. It never deletes a branch for you, since an existing one may well be intentional.
 
-**`PR=1` — commit, push, open the pull request.** It implies `COMMIT=1` (so everything above happens), then pushes the branch and opens the PR with the [[GitHub CLI|GitHub PAT]]. The commit's first line becomes the PR title; the body is the same bullet list followed by a short description of what ran. `PR=1` needs `gh` installed (`make gh-install`) and authenticated (`gh auth login`); if either is missing you get a clear message and the commit still waiting on its branch with the push command shown, so nothing is lost. After you merge the pull request its `ncmake/ci/…` branch stays around unless you have GitHub remove merged branches for you — see [[Automatically deleting merged branches|Deleting merged branches]].
+**`PR=1` — commit, push, open the pull request.** It implies `COMMIT=1` (so everything above happens), then pushes the branch and opens the PR with the [[GitHub CLI|GitHub PAT]]. The pull request targets the branch you started from. The commit's first line becomes the PR title; the body is the same bullet list followed by a short description of what ran. `PR=1` needs `gh` installed (`make gh-install`) and authenticated (`gh auth login`); if either is missing you get a clear message and the commit still waiting on its branch with the push command shown, so nothing is lost. After you merge the pull request its `ncmake/ci/…` branch stays around unless you have GitHub remove merged branches for you — see [[Automatically deleting merged branches|Deleting merged branches]].
 
 > [!IMPORTANT]
 > The commit is signed from **your** git config (`commit.gpgsign = true`), exactly like `make version`. If your branch protection requires verified signatures, set that up once (`git config --global commit.gpgsign true` and a configured signing key) or the pushed commit cannot be merged.
+
+**On a maintenance branch.** A `stable*` branch keeps the workflows of the tag it started from ([Maintenance lines](https://github.com/ernolf/ncmake/wiki/Releasing#maintenance-lines)). When `main` gained a workflow later, for example one whose check your repository rules require, bring it over on the line:
+
+```
+git switch stable0.7
+make workflows-install W=phpunit-mariadb PR=1
+```
+
+On `stableX.Y` the branch carries the line as a suffix, here `ncmake/ci/workflows-install-stable0.7`, so it never collides with a branch for `main` that is still open, and the pull request goes against `stable0.7`. The automatic updater below only ever runs on the default branch, so `make workflows-update PR=1` on the line is yours to run from time to time.
 
 For the unattended equivalent of `PR=1` — a signed, verified PR opened for you on a schedule with no local `gh` — see the automatic updater next.
 
