@@ -43,9 +43,11 @@ is the reproducible from-scratch build.
 What ends up in a release is defined as an **allowlist** (the keep model), not as an exclude list. Shipped are the standard app paths, each only when it exists:
 
 ```text
-appinfo/ lib/ l10n/ templates/ img/ css/ js/ vendor/ LICENSES/
-CHANGELOG.md AUTHORS.md REUSE.toml COPYING COPYING.md LICENSE LICENSE.md
+appinfo/ lib/ l10n/ templates/ img/ css/ js/ vendor/ composer/ LICENSES/
+CHANGELOG.md AUTHORS AUTHORS.md REUSE.toml COPYING COPYING.md LICENSE LICENSE.md
 ```
+
+A kept file takes its REUSE sidecar along: with `CHANGELOG.md.license` next to `CHANGELOG.md`, both are shipped, so the tarball states the license of every file it carries. `composer/` is the app's autoloader, which the server loads instead of its own fallback for `lib/`; since it requires `vendor/autoload.php`, an app that has `composer/autoload.php` gets the composer step even when it requires nothing but `php`. A file of the list that your release should not carry is dropped through `.nextcloudignore`, and a file the list does not name, such as `README.md`, is added through `keep_extra` in `ncmake.mk`.
 
 > [!NOTE]
 > A new dev file in your repository can never leak into the tarball, because it is not on the list. A missing runtime directory fails loudly instead of silently shipping a broken app.
