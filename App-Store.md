@@ -96,6 +96,8 @@ To catch mix-ups, `publish` cross-checks GitHub when it can: for a GitHub asset 
 > [!TIP]
 > Mark your nightly releases as **pre-release** on GitHub. That keeps them off the repository's "Latest" badge and gives `make publish` the signal for the cross-check.
 
+A tagged pre-release such as `v3.7.2-rc.1` is not a nightly. It carries the GitHub pre-release flag as well, but goes to the store without `NIGHTLY=1`, and `publish` does not ask about the flag then. The server offers it only to the beta, daily and git update channels or with `occ app:update --allow-unstable`. Published as a nightly, installations could not update from it, as the [release process](https://docs.nextcloud.com/server/latest/developer_manual/app_publishing_maintenance/release_process.html) warns, so `NIGHTLY=1` on such a version asks first.
+
 Removing a nightly from the store works through the same flag:
 
 ```sh
