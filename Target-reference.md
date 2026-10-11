@@ -17,7 +17,7 @@ Every target at a glance, and what a machine needs to run them.
 | Integrity signature (module) | `integrity-enable`, `integrity-sign`, `integrity-check`, `dist-signed` |
 | CI workflows (module) | `workflows-list`, `workflows-install W=...`, `workflows-update` |
 | GitHub CLI (module) | `gh-install` |
-| Utility | `clean`, `dist-clean`, `self-update`, `dev-init`, `dev-clean`, `help`, `help-<target>` |
+| Utility | `clean`, `dist-clean`, `self-update`, `skill-install`, `dev-init`, `dev-clean`, `help`, `help-<target>` |
 
 Targets marked `[m]` in the help are maintainer-only: they need repository write access and/or the App Store signing key. Everything else works for anyone who clones the app. The areas marked *(module)* come from the developer modules (`make dev-init`, see [[Workflows]], [[App Store]], [[Bundle analysis]], [[Checkout audit]] and [[Integrity signature]]); without the modules those targets simply do not exist — which keeps the help of a plain checkout down to build, deploy and utility.
 

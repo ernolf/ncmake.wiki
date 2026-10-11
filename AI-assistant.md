@@ -1,17 +1,23 @@
 # AI assistant
 
-ncmake ships a skill file that teaches an AI coding assistant how the Makefile works. It lives at [`skills/ncmake/SKILL.md`](https://github.com/ernolf/ncmake/blob/main/skills/ncmake/SKILL.md) in the repository and is not needed for anything else: nothing in `make` reads it, and an app repository never contains it.
+ncmake ships a skill file that teaches an AI coding assistant how the Makefile works. It lives at [`skills/ncmake/SKILL.md`](https://github.com/ernolf/ncmake/blob/main/skills/ncmake/SKILL.md) in the repository and is not needed for anything else: no build or release target reads it, and an app repository never contains it.
 
 ## 📥 Installing it
 
-Copy the file to where your assistant looks for skills:
+In any ncmake app:
+
+```sh
+make skill-install
+```
+
+It fetches the file from the same `NCMAKE_REF` as the Makefile, so an app pinned to a tag gets the skill that describes that tag, and puts it into `~/.claude/skills/ncmake/`. That location is per machine and covers every ncmake app you work on. `skill_dir` picks another one, on the command line or in `ncmake.mk`: `make skill-install skill_dir=.claude/skills/ncmake` scopes the skill to a single app; keep it out of the commit, or commit it if your team wants it shared. `make help` shows whether a copy exists in `skill_dir`.
+
+Without an ncmake app at hand, for example to let the assistant convert an app to ncmake, fetch the file directly:
 
 ```sh
 mkdir -p ~/.claude/skills/ncmake
 curl -fsSL https://raw.githubusercontent.com/ernolf/ncmake/main/skills/ncmake/SKILL.md -o ~/.claude/skills/ncmake/SKILL.md
 ```
-
-That location is per machine and covers every ncmake app you work on. To scope it to a single app instead, put the same file in `.claude/skills/ncmake/SKILL.md` inside that repository and keep it out of the commit, or commit it if your team wants it shared.
 
 It is plain Markdown with a short YAML front matter, so any assistant that reads project instructions can use it, whether or not it calls them skills.
 
@@ -35,7 +41,7 @@ One rule in the file separates the targets that only read from the ones that com
 
 ## 🔄 Keeping it current
 
-The file tracks `main` like the rest of ncmake, but unlike the cached Makefile it is a copy you made, so it does not refresh itself. Running the `curl` line again overwrites it with the current version.
+The file tracks `main` like the rest of ncmake, but unlike the cached Makefile it is a copy, so it does not refresh itself. `make skill-install` again, best right after `make self-update`, compares the copy with the current file and replaces it when they differ.
 
 > [!TIP]
 > If your assistant supports project instructions of its own (`CLAUDE.md`, `AGENTS.md` or similar), keep them for what is specific to your app and leave ncmake to the skill file. Duplicating target descriptions is how the two drift apart.
