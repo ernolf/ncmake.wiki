@@ -35,4 +35,4 @@ All four analysers run in the throwaway Node container and are mounted in from t
 
 ## ✅ Requirements
 
-GNU make, git, curl, openssl, rsync, python3. Optional but recommended: `xmllint` (libxml2) for reading `info.xml` — ncmake falls back to `grep` when it is missing, so a bare CI runner works too. Optional: podman or docker for containerized builds (strongly recommended; without them use `RUNTIME=bare` and provide composer and npm yourself).
+GNU make, git, curl, openssl, rsync, python3. `xmllint` (libxml2) for reading `info.xml` is optional: without it ncmake reads the file with python3, so a bare CI runner works too. Optional: podman or docker for containerized builds (strongly recommended; without them use `RUNTIME=bare` and provide composer and npm yourself).
