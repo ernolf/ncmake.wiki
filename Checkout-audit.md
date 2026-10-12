@@ -39,6 +39,8 @@ Twice, because a single build cannot tell the two answers apart. A file that dif
 
 Hashed file names are paired by content, so `app-3f9c1a2b.mjs` and `app-8b20de41.mjs` are read as one file under two names, and a reference that carries the hash counts as build metadata rather than a difference. A source map is compared as the map it is: what it was compiled from decides, the directory it records its sources under does not.
 
+An initialized submodule is source like the app's own, so its tracked files are copied too. One the checkout has not initialized cannot be, and when the build then fails, the report names the submodule and says the build could not be verified, rather than blame the app for source the rebuild never had. `git submodule update --init` fetches it.
+
 The checkout is read and never written to — the build output in it stays where it is, nothing is installed into it, and the scratch tree is removed again.
 
 > [!IMPORTANT]
