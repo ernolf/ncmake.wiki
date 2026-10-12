@@ -36,9 +36,10 @@ Set on the command line (`make build RUNTIME=bare`), in the environment, or pers
 | `php_image` | `ghcr.io/nextcloud/continuous-integration-php<min>` | build image (min-version, at least the floor of the newest end-of-life Nextcloud, fully tooled) |
 | `analysis_image` | `docker.io/library/composer:2` | image for `composer` and `psalm` (current PHP, fully tooled) |
 | `PHP` | `max` | `max` → `analysis_image`, `min` → `php_image` (build floor); `make build` forces `min` |
-| `node_image` | `node:<major>`, the newest LTS line `engines.node` allows that is not end of life | Node container image |
-| `lib_node_image` | `node:lts` | Node image for the analysers that only read (`consistency-audit`, `bundle-report`, `build-audit`); `build-verify` builds and uses `node_image` |
+| `node_image` | `docker.io/library/node:<major>`, the newest LTS line `engines.node` allows that is not end of life | Node container image |
+| `lib_node_image` | `docker.io/library/node:lts` | Node image for the analysers that only read (`consistency-audit`, `bundle-report`, `build-audit`); `build-verify` builds and uses `node_image` |
 | `IMAGE_CHECK_MIN` | `1440` | minutes between upstream checks of a container image; a superseded image is removed right away |
+| `IMAGE_SOURCES` | (unset) | a file of your own that lists the registries to pull each image from, used instead of ncmake's `core/image-sources` |
 | `IMAGE_IDLE_MIN` | `10` | idle minutes after the last ncmake container run before the images ncmake pulled are removed; also the span from which `make image-clean OLD=1` counts such an image as unused |
 | `KEEP` | (unset) | `KEEP=1` keeps the images ncmake pulled: the run starts no idle clean-up |
 | `keep_extra` | (empty) | additional paths for the shipped file set |
