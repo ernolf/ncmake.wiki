@@ -4,11 +4,11 @@ The whole life of an app with ncmake, in the order you meet it. Each step links 
 
 ## 1. Add ncmake to the app
 
-Commit the bootstrap stub as your `Makefile`, once:
+Commit the bootstrap stub as your `GNUmakefile`, once:
 
 ```sh
-curl -fLO https://raw.githubusercontent.com/ernolf/ncmake/main/bootstrap/Makefile
-git add Makefile
+curl -fLO https://raw.githubusercontent.com/ernolf/ncmake/main/bootstrap/GNUmakefile
+git add GNUmakefile
 ```
 
 That single file is all your repository carries. → **[[Getting started]]**

@@ -5,7 +5,7 @@ The Swiss Army knife for Nextcloud app development: one generic `Makefile` for b
 Everything is derived from the app itself, so there is nothing to configure for a standard app: drop it in, run `make`, done. The package managers run in throwaway containers, so the host needs neither PHP nor Node.
 
 > [!TIP]
-> **TL;DR** — Commit the [bootstrap stub](Getting-started) as your app's `Makefile`, then `make` gives you build, packaging, test-deploy, release and App Store targets — all in throwaway containers, so no PHP or Node on your host. `make` alone prints a colorized, annotated help; `make help-<target>` explains one target in depth.
+> **TL;DR** — Commit the [bootstrap stub](Getting-started) as your app's `GNUmakefile`, then `make` gives you build, packaging, test-deploy, release and App Store targets — all in throwaway containers, so no PHP or Node on your host. `make` alone prints a colorized, annotated help; `make help-<target>` explains one target in depth.
 
 ## Where to go from here
 

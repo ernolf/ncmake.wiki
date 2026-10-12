@@ -27,6 +27,8 @@ The second half is what a release needs and a checkout can be missing:
 - a licence stated the same way everywhere
 - a linter that a script calls while no configuration for it is in the tree
 
+It also names the build file make reads: of `GNUmakefile`, `makefile` and `Makefile`, only the first one present. It warns when that file hides an ncmake stub or copy, so that no ncmake target exists, and points a stub still committed as `Makefile` or `makefile` to `git mv <name> GNUmakefile`.
+
 Each of those is reported once, with the reason it matters, and never as a score. What the checkout does not state is named as not stated instead of being guessed at. The one exception is the list of released Nextcloud majors, which is written into the analyser because the audit reads no network at all, and the report names the month that list is from.
 
 It reads metadata only: no build, no install, no dependency tree, no bytes. That makes it useful on a fresh clone, and on an app that never heard of ncmake.

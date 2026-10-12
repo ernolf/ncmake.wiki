@@ -4,14 +4,16 @@ Adding ncmake to an app is a single committed file. This page covers the two way
 
 ## 🧩 The bootstrap stub (recommended)
 
-Put the bootstrap stub into the root of your app repository, once:
+Put the bootstrap stub into the root of your app repository as `GNUmakefile`, once:
 
 ```sh
-curl -fLO https://raw.githubusercontent.com/ernolf/ncmake/main/bootstrap/Makefile
-git add Makefile
+curl -fLO https://raw.githubusercontent.com/ernolf/ncmake/main/bootstrap/GNUmakefile
+git add GNUmakefile
 ```
 
 The stub is a dozen lines that never change. It fetches the real Makefile into a per-machine cache and includes it from there. Every developer who clones your app and runs `make` automatically gets the current ncmake, on every machine, for every app, from one shared cache.
+
+**Why `GNUmakefile`.** GNU make reads the first of `GNUmakefile`, `makefile` and `Makefile` it finds and none of the others. As `GNUmakefile` the stub is the file make reads, whatever other build file your app keeps; that file still runs with `make -f <name>`. An app that committed the stub as `Makefile` keeps working as long as no `makefile` or `GNUmakefile` sits beside it. `git mv Makefile GNUmakefile` removes that condition, and `make consistency-audit` points it out.
 
 The stub is the only thing you install by hand. Everything else ncmake contributes to your repository — the CI workflows (see [[Workflows]]) — is installed and updated through `make` targets once the stub is in place.
 
@@ -28,10 +30,10 @@ NCMAKE_REF ?= v1.0.0
 
 ## 📄 The full copy (self-contained alternative)
 
-If you prefer a repository without any fetch-at-build-time behavior, commit the full `Makefile` instead:
+If you prefer a repository without any fetch-at-build-time behavior, commit the full Makefile instead, as `GNUmakefile` for the same reason as the stub:
 
 ```sh
-curl -fLo Makefile https://raw.githubusercontent.com/ernolf/ncmake/main/core/Makefile
+curl -fLo GNUmakefile https://raw.githubusercontent.com/ernolf/ncmake/main/core/Makefile
 ```
 
 A committed copy never modifies itself. `make self-update` downloads the newest version over it; review the diff and commit it like any other change.
