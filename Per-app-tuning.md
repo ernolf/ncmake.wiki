@@ -38,6 +38,7 @@ Set on the command line (`make build RUNTIME=bare`), in the environment, or pers
 | `PHP` | `max` | `max` → `analysis_image`, `min` → `php_image` (build floor); `make build` forces `min` |
 | `node_image` | `node:<major>`, the newest LTS line `engines.node` allows that is not end of life | Node container image |
 | `lib_node_image` | `node:lts` | Node image for the analysers that only read (`consistency-audit`, `bundle-report`, `build-audit`); `build-verify` builds and uses `node_image` |
+| `IMAGE_CHECK_MIN` | `1440` | minutes between upstream checks of a container image; a superseded image is removed right away |
 | `keep_extra` | (empty) | additional paths for the shipped file set |
 | `php_build_cmd` | auto-detected | PHP-side build command, empty skips |
 | `node_build_cmd` | auto-detected | frontend build command, empty skips |
