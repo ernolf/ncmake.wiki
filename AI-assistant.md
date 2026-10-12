@@ -26,7 +26,7 @@ It is plain Markdown with a short YAML front matter, so any assistant that reads
 The skill file is written against the live Makefile, not against this wiki:
 
 - how to recognise an ncmake app, and that the `Makefile` belongs in the repository root
-- the ground rules an assistant otherwise gets wrong, starting with `make build`, which already runs `composer install --no-dev` and `npm ci && npm run build`
+- the ground rules an assistant otherwise gets wrong, starting with `make build`, which already runs `composer install --no-dev` and the frontend install and build
 - a lookup table from job to target
 - the four container images, `PHP=min|max` and `RUNTIME=`
 - the keep model and what `check-build` does

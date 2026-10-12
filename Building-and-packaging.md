@@ -11,7 +11,9 @@ make build
 runs the detected build commands, each in its container:
 
 - `composer install --no-dev --prefer-dist --no-progress` when `composer.json` declares runtime requirements; the app's own `post-install-cmd` runs with it, which is where an app moves dependencies into a prefixed namespace under `lib/Vendor`
-- `npm ci && npm run build` when `package.json` has a `build` script
+- `npm ci && npm run build` when `package.json` has a `build` script, with the package manager the lock file belongs to
+
+The lock file decides how the frontend is installed. `package-lock.json` or `npm-shrinkwrap.json` means `npm ci`, `pnpm-lock.yaml` means `pnpm install --frozen-lockfile`, and `yarn.lock` means `yarn install --immutable` (Yarn 1: `--frozen-lockfile`), followed by `run build` of the same package manager. pnpm and yarn come through corepack, in the version the `packageManager` field of `package.json` names; on Node 25 and later, which no longer ship corepack, it is installed into the container first. An app without any lock file still builds, with `npm install`, and the build says that the result is not reproducible, since every build resolves the dependencies anew.
 
 When a side does not apply, it is skipped with a note. Apps with special build steps override the commands in `ncmake.mk` (see [[Per-app tuning]]).
 

@@ -13,6 +13,7 @@ Nothing is configured twice, everything is read from files your app has anyway.
 | Is `js/` (or `vendor/`) a build artifact? | `.gitignore` (evaluated via `git check-ignore`) |
 | PHP container images | build image from the min-version in `appinfo/info.xml`; analysis on the current composer image |
 | Node container image | `engines.node` in `package.json` |
+| Frontend package manager | the lock file: `package-lock.json` npm, `pnpm-lock.yaml` pnpm, `yarn.lock` yarn; none means `npm install` |
 
 The `.gitignore` line deserves a word: when `js/` is gitignored, it is a build output and must exist before packaging (`make dist` refuses otherwise and tells you to run `make build`). When `js/` is committed, as in apps that ship their built frontend in git, a fresh checkout is already complete and packages without building. The same logic applies to `vendor/`.
 
