@@ -9,7 +9,7 @@ Every target at a glance, and what a machine needs to run them.
 | Area | Targets |
 |---|---|
 | Release versioning | `version`, `changelog`, `tag`, `stable-branch` |
-| Build | `build`, `dist`, `composer ARGS=...`, `npm ARGS=...`, `psalm [ARGS=...]`, `reuse` |
+| Build | `build`, `dist`, `composer ARGS=...`, `npm ARGS=...`, `psalm [ARGS=...]`, `reuse [FORCE=1]` |
 | Local deploy | `rsync TARGET=...`, `cp TARGET=...` |
 | Bundle analysis (module) | `bundle-report [ARGS=...]`, `build-audit [ARGS=...]` |
 | Checkout audit (module) | `consistency-audit [ARGS=...]`, `build-verify [ARGS=...]` |
@@ -22,6 +22,8 @@ Every target at a glance, and what a machine needs to run them.
 Targets marked `[m]` in the help are maintainer-only: they need repository write access and/or the App Store signing key. Everything else works for anyone who clones the app. The areas marked *(module)* come from the developer modules (`make dev-init`, see [[Workflows]], [[App Store]], [[Bundle analysis]], [[Checkout audit]] and [[Integrity signature]]); without the modules those targets simply do not exist — which keeps the help of a plain checkout down to build, deploy and utility.
 
 `make psalm` runs `composer psalm` on the current composer image; install the dev tools once with `make composer ARGS=install` beforehand. `ARGS` is forwarded past composer's own options (`composer psalm -- ...`), so `make psalm ARGS="--show-info=true"` reaches psalm. Details on [[Building and packaging]].
+
+`make reuse` lints only an app that is set up for REUSE, that is one with `LICENSES/`, `REUSE.toml` or `.reuse/dep5`. Without any of them it says so in one line and exits non-zero, rather than list every file of an app that never claimed compliance. `FORCE=1` runs the full lint anyway, with `ARGS` passed on as usual.
 
 `make bundle-report` reports what a browser downloads when a page of this app opens, and which packages those bytes are made of. It reads the build output and nothing else, so `make build` comes first. `make build-audit` reads the half that never ships — bundler config, `package.json`, `src/` — and prices what it finds there in the bytes the build delivers. Options, output and findings: [[Bundle analysis]].
 
