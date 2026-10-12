@@ -36,7 +36,7 @@ Set on the command line (`make build RUNTIME=bare`), in the environment, or pers
 | `php_image` | `ghcr.io/nextcloud/continuous-integration-php<min>` | build image (min-version, fully tooled) |
 | `analysis_image` | `docker.io/library/composer:2` | image for `composer` and `psalm` (current PHP, fully tooled) |
 | `PHP` | `max` | `max` → `analysis_image`, `min` → `php_image` (build floor); `make build` forces `min` |
-| `node_image` | `node:<engines.node major>` | Node container image |
+| `node_image` | `node:<major>`, the newest LTS line `engines.node` allows that is not end of life | Node container image |
 | `lib_node_image` | `node:lts` | Node image for the analysers that only read (`consistency-audit`, `bundle-report`, `build-audit`); `build-verify` builds and uses `node_image` |
 | `keep_extra` | (empty) | additional paths for the shipped file set |
 | `php_build_cmd` | auto-detected | PHP-side build command, empty skips |
