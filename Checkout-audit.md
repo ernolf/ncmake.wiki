@@ -3,7 +3,7 @@
 Three targets on the checkout itself, not on what it ships. `make consistency-audit` holds the statements the metadata makes against each other; `make build-verify` asks whether the build output committed to the repository comes from the source beside it; `make changelog-lint` asks whether the App Store finds this release in the changelog.
 
 > [!TIP]
-> **TL;DR** — `make dev-init` once per machine, then `make consistency-audit` (a second, metadata only), `make build-verify` (minutes: it installs and builds the checkout twice, outside your app) and `make changelog-lint` (a second, before `make tag`). Each prints a verdict with findings; `ARGS="--details"` adds the tables where a target has them, `ARGS=--json` the machine-readable form, `make help-<target>` the full option list.
+> **TL;DR** — `make dev-init` once per machine, then `make consistency-audit` (a second, metadata only), `make build-verify` (minutes: it installs and builds the checkout twice, outside your app) and `make changelog-lint` (a second; `make tag` runs it before its confirmation). Each prints a verdict with findings; `ARGS="--details"` adds the tables where a target has them, `ARGS=--json` the machine-readable form, `make help-<target>` the full option list.
 
 - [What consistency-audit checks](#-what-consistency-audit-checks)
 - [What build-verify does](#-what-build-verify-does)
@@ -60,6 +60,8 @@ The App Store takes the changelog of a release from the tarball and nowhere else
 
 Each is decoded as UTF-8, and what the store shows is the section under the heading that names the version in `appinfo/info.xml`: a line that begins with `## 1.2.3`, `## [1.2.3]` or `## v1.2.3`. A version with a `-` is a pre-release and is read from `## [Unreleased]`, as a nightly is. Whatever the store does not find, the release is published without, and nothing reports it.
 
+A tagged pre-release is a release of its own all the same, and `changelog-lint` holds it to the section that names it, `## [1.2.3-rc.1]`, as `make changelog` writes it. The store shows that section on the page of the stable `1.2.3`, below that release's own section. On the page of the pre-release itself it shows `## [Unreleased]`; the lint reports that with `[i]` and does not demand it.
+
 `changelog-lint` repeats that reading on the checkout, with the rules of the App Store's release parser:
 
 - `[!]` no `CHANGELOG.md`
@@ -67,13 +69,14 @@ Each is decoded as UTF-8, and what the store shows is the section under the head
 - `[!]` a language code the store does not know; `en-au` and `en-gb` are left out of its list
 - `[!]` a file that is not valid UTF-8
 - `[!]` a changelog without a section for this version, or with an empty one; a byte order mark that hides the heading on the first line is named as the reason
+- `[i]` a pre-release, whose own page on the store shows the Unreleased section instead of its section
 - `[i]` a changelog under a name the store never reads (`CHANGES.md`, `HISTORY.md`, `CHANGELOG`)
 - `[i]` a `CHANGELOG.en.md`, which the store reads as English after `CHANGELOG.md` and in its place
 - `[ok]` the number of lines the store shows, per language
 
 The store's language list is written into the analyser, as the Nextcloud majors are into `consistency-audit`, and the report names the Django release it is taken from. ncmake ships `CHANGELOG.md` and every `CHANGELOG.*.md`, each with its `.license` sidecar (see [[Building and packaging]]). `make changelog` writes the English section; a translation is written by hand.
 
-Unlike the other two, `changelog-lint` exits 1 on a `[!]` finding. That stops a chain such as `make changelog-lint && make tag`, and fails a CI job; the job holds a merge back only where branch protection makes it a required check. `make tag` does not run it on its own.
+Unlike the other two, `changelog-lint` exits 1 on a `[!]` finding. `make tag` runs it before its confirmation and refuses on that exit code; `make tag NO_CHANGELOG_LINT=1` tags regardless (see [[Releasing]]). Elsewhere the exit code stops a chain of commands, or fails a CI job, which holds a merge back only where branch protection makes it a required check.
 
 ## 🎛️ Options
 
