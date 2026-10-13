@@ -1,12 +1,13 @@
 # 🔎 Checkout audit
 
-Two targets on the checkout itself, not on what it ships. `make consistency-audit` holds the statements the metadata makes against each other; `make build-verify` asks whether the build output committed to the repository comes from the source beside it.
+Three targets on the checkout itself, not on what it ships. `make consistency-audit` holds the statements the metadata makes against each other; `make build-verify` asks whether the build output committed to the repository comes from the source beside it; `make changelog-lint` asks whether the App Store finds this release in the changelog.
 
 > [!TIP]
-> **TL;DR** — `make dev-init` once per machine, then `make consistency-audit` (a second, metadata only) and `make build-verify` (minutes: it installs and builds the checkout twice, outside your app). Both print a verdict with findings; `ARGS="--details"` adds the tables, `ARGS=--json` the machine-readable form, `make help-consistency-audit` and `make help-build-verify` the full option lists.
+> **TL;DR** — `make dev-init` once per machine, then `make consistency-audit` (a second, metadata only), `make build-verify` (minutes: it installs and builds the checkout twice, outside your app) and `make changelog-lint` (a second, before `make tag`). Each prints a verdict with findings; `ARGS="--details"` adds the tables where a target has them, `ARGS=--json` the machine-readable form, `make help-<target>` the full option list.
 
 - [What consistency-audit checks](#-what-consistency-audit-checks)
 - [What build-verify does](#-what-build-verify-does)
+- [What changelog-lint checks](#-what-changelog-lint-checks)
 - [Options](#-options)
 - [Where the analysers live](#-where-the-analysers-live)
 - [FAQ](#-faq)
@@ -48,6 +49,32 @@ The checkout is read and never written to — the build output in it stays where
 > [!IMPORTANT]
 > This is the one analyser that installs and builds, so it needs the network and takes minutes rather than a second. Where it runs it needs git and npm: the default node image carries both, a slim one does not.
 
+## 📜 What changelog-lint checks
+
+The App Store takes the changelog of a release from the tarball and nowhere else. It reads exactly two kinds of file there:
+
+| File | Read as |
+|---|---|
+| `CHANGELOG.md` | English |
+| `CHANGELOG.<code>.md` | one per language of the store's list, such as `CHANGELOG.de.md` or `CHANGELOG.pt-br.md` |
+
+Each is decoded as UTF-8, and what the store shows is the section under the heading that names the version in `appinfo/info.xml`: a line that begins with `## 1.2.3`, `## [1.2.3]` or `## v1.2.3`. A version with a `-` is a pre-release and is read from `## [Unreleased]`, as a nightly is. Whatever the store does not find, the release is published without, and nothing reports it.
+
+`changelog-lint` repeats that reading on the checkout, with the rules of the App Store's release parser:
+
+- `[!]` no `CHANGELOG.md`
+- `[!]` a name that differs only in its spelling (`changelog.md`, `CHANGELOG.MD`, `CHANGELOG.De.md`, `CHANGELOG.pt_BR.md`), together with the `git mv` that fixes it
+- `[!]` a language code the store does not know; `en-au` and `en-gb` are left out of its list
+- `[!]` a file that is not valid UTF-8
+- `[!]` a changelog without a section for this version, or with an empty one; a byte order mark that hides the heading on the first line is named as the reason
+- `[i]` a changelog under a name the store never reads (`CHANGES.md`, `HISTORY.md`, `CHANGELOG`)
+- `[i]` a `CHANGELOG.en.md`, which the store reads as English after `CHANGELOG.md` and in its place
+- `[ok]` the number of lines the store shows, per language
+
+The store's language list is written into the analyser, as the Nextcloud majors are into `consistency-audit`, and the report names the Django release it is taken from. ncmake ships `CHANGELOG.md` and every `CHANGELOG.*.md`, each with its `.license` sidecar (see [[Building and packaging]]). `make changelog` writes the English section; a translation is written by hand.
+
+Unlike the other two, `changelog-lint` exits 1 on a `[!]` finding. That stops a chain such as `make changelog-lint && make tag`, and fails a CI job; the job holds a merge back only where branch protection makes it a required check. `make tag` does not run it on its own.
+
 ## 🎛️ Options
 
 `ARGS` is passed to the analyser; a bare word in it is the checkout to read (default: the current directory). For `consistency-audit`:
@@ -72,9 +99,19 @@ For `build-verify`:
 | `--json` | the whole result, findings included, and nothing else |
 | `--help` | the analyser's own option list |
 
+For `changelog-lint`:
+
+| `ARGS` | What it does |
+|---|---|
+| *(none)* | this app, this version |
+| `--nightly` | the section a nightly is read from |
+| `--json` | the whole result, findings included, and nothing else |
+| `--help` | the analyser's own option list |
+
 ```sh
 make consistency-audit
 make build-verify ARGS="--details"
+make changelog-lint
 make build-verify ARGS=--json > verify.json
 ```
 
@@ -96,4 +133,4 @@ The analysers are dependency-free ESM files and share the report core with the [
 
 **A file is named as not reproducible. Is that my bug?** Not necessarily: a build that writes a timestamp or an unstable order into its output differs from itself. The verifier names such a file and passes no verdict on it, because nothing can be concluded from a build that does not reproduce.
 
-**Can CI run them?** `consistency-audit` costs a second and reads no network, which makes it cheap anywhere. `build-verify` installs and builds twice, so it belongs in a job that is allowed to take minutes. Both are reporting targets, not gates: use `ARGS=--json` for a machine-readable result.
+**Can CI run them?** `consistency-audit` and `changelog-lint` cost a second and read no network, which makes them cheap anywhere. `build-verify` installs and builds twice, so it belongs in a job that is allowed to take minutes. `consistency-audit` and `build-verify` are reporting targets, not gates: use `ARGS=--json` for a machine-readable result. `changelog-lint` exits 1 on a `[!]` finding, so its job fails where the App Store would publish the release without its changelog; made a required check, that failure holds the merge back.
