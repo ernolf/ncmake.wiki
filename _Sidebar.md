@@ -31,6 +31,10 @@
 
 - [[Installation]]
 
+**Git**
+
+- [[Git tips]]
+
 **Background**
 
 - [[Why ncmake]]
