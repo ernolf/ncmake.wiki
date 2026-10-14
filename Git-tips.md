@@ -47,13 +47,13 @@ git config --global alias.lg 'log --oneline --graph --decorate -20'
 
 | Alias | Stands for | Example |
 | --- | --- | --- |
-| `git ci` | `git commit` | `git ci -sm "fix(build): …"` |
-| `git p` | `git push` | `git p` |
-| `git pf` | `git push --force-with-lease` | after an amend or a rebase of your own branch |
-| `git pu` | `git push -u origin` | `git pu my-branch` |
-| `git amend` | `git commit --amend --no-edit` | folds the staged changes into the last commit, as [`make changelog`](Releasing) suggests for the release commit |
-| `git st` | `git status -sb` | short status, with the branch and its distance to origin in the first line |
-| `git lg` | `git log --oneline --graph --decorate -20` | the last 20 commits as a graph with branch and tag names |
+| `git ci` | `git commit` | `git ci -sm "fix(build): …"` |
+| `git p` | `git push` | `git p` |
+| `git pf` | `git push ‑‑force‑with‑lease` | after an amend or a rebase of your own branch |
+| `git pu` | `git push ‑u origin` | `git pu my-branch` |
+| `git amend` | `git commit ‑‑amend ‑‑no‑edit` | folds the staged changes into the last commit, as [`make changelog`](Releasing) suggests for the release commit |
+| `git st` | `git status ‑sb` | short status, with the branch and its distance to origin in the first line |
+| `git lg` | `git log ‑‑oneline ‑‑graph ‑‑decorate ‑20` | the last 20 commits as a graph with branch and tag names |
 
 `--force-with-lease` overwrites the remote branch only if it still points where your last fetch saw it, so a force push cannot silently discard commits someone else added in the meantime.
 
