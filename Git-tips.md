@@ -63,15 +63,25 @@ git config --global alias.puh '!b=$(git symbolic-ref --short -q HEAD) || { echo 
 2. stops on `main` or `master`, so a forgotten `git switch -c` cannot reach the default branch,
 3. shows the name of the branch and pushes it with `-u origin` only after you answer `y`. That prompt is where a misspelt branch name becomes visible.
 
+The push is its only step that changes anything, so after a failed push, a network timeout for example, `git puh` is simply run again.
+
 ### 🧹 Cleaning up after the merge
 
-Once the pull request is merged, the local round trip is always the same: switch to `main`, pull, delete the branch. An alias that takes the branch name from where you stand needs nothing typed:
+Once the pull request is merged, the local round trip is always the same: bring `main` up to date, switch to it, delete the branch. An alias that takes the branch name from where you stand needs nothing typed:
 
 ```sh
-git config --global alias.merged '!b=$(git symbolic-ref --short -q HEAD) || { echo "detached HEAD, no branch" >&2; exit 1; }; case "$b" in main|master) echo "already on $b, nothing to clean up" >&2; exit 1;; esac; git switch main && git pull && git branch -D "$b"'
+git config --global alias.merged '!f() { b=$1; if [ -z "$b" ]; then b=$(git symbolic-ref --short -q HEAD) || { echo "detached HEAD, name the branch: git merged <branch>" >&2; return 1; }; fi; case "$b" in main|master) echo "on $b, name the merged branch: git merged <branch>" >&2; return 1;; esac; git rev-parse -q --verify "refs/heads/$b" >/dev/null || { echo "no local branch $b" >&2; return 1; }; if [ "$(git symbolic-ref --short -q HEAD)" = main ]; then git pull --prune --ff-only || return 1; else git fetch --prune origin main:main && git switch main || return 1; fi; git branch -D "$b"; }; f'
 ```
 
-Run `git merged` while still on the merged branch. It remembers the branch, switches to `main`, pulls and deletes the branch. On `main`, or without a branch, it stops and changes nothing.
+Run `git merged` while still on the merged branch. It fetches and fast-forwards the local `main` without leaving the branch, then switches to `main` and deletes the branch. `--prune` also drops the remote-tracking refs of branches that are gone on GitHub.
+
+Every step can fail on its own, a network timeout most of all, and the alias can simply be run again after any of them:
+
+- If the fetch fails, you are still on the branch and nothing has changed. Run `git merged` again.
+- If `main` cannot be fast-forwarded because it has commits of its own, the fetch refuses and you stay on the branch as well.
+- If you already are on `main`, because a step after the switch failed or you switched yourself, name the branch: `git merged <branch>`. On `main` the alias pulls with `--ff-only` instead of fetching into it, then deletes the named branch.
+
+Without a branch to delete, on `main` without an argument or on a detached HEAD, it stops and changes nothing.
 
 It deletes with `-D`, without asking git whether the branch is merged, because a squash or rebase merge on GitHub creates new commits and `-d` would then refuse a branch that is in fact merged. Run it after the merge, not before: a branch that was pushed can still be restored from GitHub, but local commits that were never pushed are gone with it.
 
