@@ -171,9 +171,9 @@ git config --global push.autoSetupRemote true
 
 | Setting | Effect |
 | --- | --- |
-| `fetch.prune true` | every fetch and pull drops the remote-tracking refs of branches deleted on GitHub, as if `--prune` were given |
-| `pull.ff only` | `git pull` only fast-forwards. If the local branch has commits of its own, it stops instead of creating a merge commit |
-| `push.autoSetupRemote true` | the first `git push` of a new branch sets its upstream on its own, without `-u`. It needs git 2.37 or newer; older versions ignore the setting silently |
+| `fetch.prune true` | every fetch and pull drops the remote-tracking refs of branches deleted on GitHub, as if `‑‑prune` were given |
+| `pull.ff only` | `git pull` only fast-forwards. If the local branch has commits of its own, it stops instead of creating a merge commit |
+| `push.autoSetupRemote true` | the first `git push` of a new branch sets its upstream on its own, without `‑u`. It needs git 2.37 or newer; older versions ignore the setting silently |
 
 `git merged` and `git gone` pass `--prune` and `--ff-only` themselves, so they behave the same with or without these settings.
 
