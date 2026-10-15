@@ -16,7 +16,7 @@ Most apps need none of this — the defaults are derived from the app itself. Wh
 keep_extra     = resources               # extra runtime paths to ship
 php_build_cmd  = composer install --no-dev && php bin/generate.php
 node_build_cmd =                         # empty = skip the npm build
-php_image      = ghcr.io/nextcloud/continuous-integration-php8.2:latest   # build image
+php_image      = docker.io/library/php:8.2-cli-alpine   # build image
 analysis_image = docker.io/library/composer:2.7   # pin the composer/psalm image
 ```
 
@@ -33,7 +33,7 @@ Set on the command line (`make build RUNTIME=bare`), in the environment, or pers
 | `ENGINE` | auto (`docker`, else `podman`) | container CLI for `make cp` (independent of `RUNTIME`) |
 | `cert_dir` | `~/.nextcloud/certificates` | location of certificate, key and API token |
 | `integrity_certificate` | `.ncmake/certificate.crt` | the committed public certificate that marks the app as signed, see [[Integrity signature]] |
-| `php_image` | `ghcr.io/nextcloud/continuous-integration-php<min>` | build image (min-version, at least the floor of the newest end-of-life Nextcloud, fully tooled) |
+| `php_image` | `docker.io/library/php:<min>-cli-alpine` | build image (min-version, at least the floor of the newest end-of-life Nextcloud; git, unzip and composer are added per run) |
 | `analysis_image` | `docker.io/library/composer:2` | image for `composer` and `psalm` (current PHP, fully tooled) |
 | `PHP` | `max` | `max` → `analysis_image`, `min` → `php_image` (build floor); `make build` forces `min` |
 | `node_image` | `docker.io/library/node:<major>`, the newest LTS line `engines.node` allows that is not end of life | Node container image |
