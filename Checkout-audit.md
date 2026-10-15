@@ -18,6 +18,7 @@ An app states the same fact in several files, and each file is valid on its own.
 
 - the version in `appinfo/info.xml` against the one in `package.json`
 - the PHP floor in `info.xml` against `composer.json`
+- every PHP extension that `composer.json` or a package in `composer.lock` requires against the `<lib>` entries in `info.xml`, unless every Nextcloud server has it
 - the Node version in `package.json` against `.nvmrc` and against the installed workflows
 
 The second half is what a release needs and a checkout can be missing:

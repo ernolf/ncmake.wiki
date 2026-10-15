@@ -33,9 +33,9 @@ Set on the command line (`make build RUNTIME=bare`), in the environment, or pers
 | `ENGINE` | auto (`docker`, else `podman`) | container CLI for `make cp` (independent of `RUNTIME`) |
 | `cert_dir` | `~/.nextcloud/certificates` | location of certificate, key and API token |
 | `integrity_certificate` | `.ncmake/certificate.crt` | the committed public certificate that marks the app as signed, see [[Integrity signature]] |
-| `php_image` | `localhost/ncmake-php:<min>` | build image (min-version, at least the floor of the newest end-of-life Nextcloud), built locally from `php_base_image`; set to another image, it is used as it is |
-| `php_base_image` | `docker.io/library/php:<min>-cli-alpine` | the image `php_image` is built from; a newer pull of it builds `php_image` again |
-| `php_extensions` | the extensions a Nextcloud server offers | the extensions compiled into `php_image` (see [[How ncmake understands your app]]); one the base image loads already is skipped |
+| `php_image` | `ghcr.io/ernolf/ncmake-php:<min>` | build image (min-version, at least the floor of the newest end-of-life Nextcloud), published by ncmake; built locally as `localhost/ncmake-php:<min>` from `php_base_image` when it cannot be pulled or `php_extensions` adds an extension it lacks; set to another image, it is used as it is |
+| `php_base_image` | `docker.io/library/php:<min>-cli-alpine` | the image a local `php_image` is built from; a newer pull of it builds that image again |
+| `php_extensions` | the extensions a Nextcloud server offers | the extensions compiled into `php_image` (see [[How ncmake understands your app]]); one the base image loads already is skipped; one the published image lacks makes ncmake build `php_image` locally |
 | `analysis_image` | `docker.io/library/composer:2` | image for `composer` and `psalm` (current PHP, fully tooled) |
 | `PHP` | `max` | `max` → `analysis_image`, `min` → `php_image` (build floor); `make build` forces `min` |
 | `node_image` | `docker.io/library/node:<major>`, the newest LTS line `engines.node` allows that is not end of life | Node container image |
