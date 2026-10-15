@@ -16,7 +16,7 @@ Most apps need none of this — the defaults are derived from the app itself. Wh
 keep_extra     = resources               # extra runtime paths to ship
 php_build_cmd  = composer install --no-dev && php bin/generate.php
 node_build_cmd =                         # empty = skip the npm build
-php_image      = docker.io/library/php:8.2-cli-alpine   # build image
+php_image      = docker.io/library/php:8.2-cli-alpine   # build image, used as it is
 analysis_image = docker.io/library/composer:2.7   # pin the composer/psalm image
 ```
 
@@ -33,14 +33,16 @@ Set on the command line (`make build RUNTIME=bare`), in the environment, or pers
 | `ENGINE` | auto (`docker`, else `podman`) | container CLI for `make cp` (independent of `RUNTIME`) |
 | `cert_dir` | `~/.nextcloud/certificates` | location of certificate, key and API token |
 | `integrity_certificate` | `.ncmake/certificate.crt` | the committed public certificate that marks the app as signed, see [[Integrity signature]] |
-| `php_image` | `docker.io/library/php:<min>-cli-alpine` | build image (min-version, at least the floor of the newest end-of-life Nextcloud; git, unzip and composer are added per run) |
+| `php_image` | `localhost/ncmake-php:<min>` | build image (min-version, at least the floor of the newest end-of-life Nextcloud), built locally from `php_base_image`; set to another image, it is used as it is |
+| `php_base_image` | `docker.io/library/php:<min>-cli-alpine` | the image `php_image` is built from; a newer pull of it builds `php_image` again |
+| `php_extensions` | the extensions a Nextcloud server offers | the extensions compiled into `php_image` (see [[How ncmake understands your app]]); one the base image loads already is skipped |
 | `analysis_image` | `docker.io/library/composer:2` | image for `composer` and `psalm` (current PHP, fully tooled) |
 | `PHP` | `max` | `max` → `analysis_image`, `min` → `php_image` (build floor); `make build` forces `min` |
 | `node_image` | `docker.io/library/node:<major>`, the newest LTS line `engines.node` allows that is not end of life | Node container image |
 | `lib_node_image` | `docker.io/library/node:lts` | Node image for the analysers that only read (`consistency-audit`, `bundle-report`, `build-audit`); `build-verify` builds and uses `node_image` |
 | `IMAGE_CHECK_MIN` | `1440` | minutes between upstream checks of a container image; a superseded image is removed right away |
 | `IMAGE_SOURCES` | (unset) | a file of your own that lists the registries to pull each image from, used instead of ncmake's `core/image-sources` |
-| `IMAGE_IDLE_MIN` | `10` | idle minutes after the last ncmake container run before the images ncmake pulled are removed; also the span from which `make image-clean OLD=1` counts such an image as unused |
+| `IMAGE_IDLE_MIN` | `10` | idle minutes after the last ncmake container run before the images ncmake pulled are removed; also the span from which `make image-clean OLD=1` counts an image ncmake pulled or built as unused |
 | `KEEP` | (unset) | `KEEP=1` keeps the images ncmake pulled: the run starts no idle clean-up |
 | `keep_extra` | (empty) | additional paths for the shipped file set |
 | `php_build_cmd` | auto-detected | PHP-side build command, empty skips |
