@@ -1,13 +1,14 @@
 # 🔎 Checkout audit
 
-Three targets on the checkout itself, not on what it ships. `make consistency-audit` holds the statements the metadata makes against each other; `make build-verify` asks whether the build output committed to the repository comes from the source beside it; `make changelog-lint` asks whether the App Store finds this release in the changelog.
+Four targets on the checkout itself, not on what it ships. `make consistency-audit` holds the statements the metadata makes against each other; `make build-verify` asks whether the build output committed to the repository comes from the source beside it; `make changelog-lint` asks whether the App Store finds this release in the changelog; `make php-compat` asks whether the app runs on the PHP versions its servers run it on.
 
 > [!TIP]
-> **TL;DR** — `make dev-init` once per machine, then `make consistency-audit` (a second, metadata only), `make build-verify` (minutes: it installs and builds the checkout twice, outside your app) and `make changelog-lint` (a second; `make tag` runs it before its confirmation). Each prints a verdict with findings; `ARGS="--details"` adds the tables where a target has them, `ARGS=--json` the machine-readable form, `make help-<target>` the full option list.
+> **TL;DR** — `make dev-init` once per machine, then `make consistency-audit` (a second, metadata only), `make build-verify` (minutes: it installs and builds the checkout twice, outside your app), `make changelog-lint` (a second; `make tag` runs it before its confirmation) and `make php-compat` (after `make build`; it runs one build image per PHP version it checks, pulled on first use). Each prints a verdict with findings; `ARGS="--details"` adds the tables where a target has them, `ARGS=--json` the machine-readable form, `make help-<target>` the full option list.
 
 - [What consistency-audit checks](#-what-consistency-audit-checks)
 - [What build-verify does](#-what-build-verify-does)
 - [What changelog-lint checks](#-what-changelog-lint-checks)
+- [What php-compat checks](#-what-php-compat-checks)
 - [Options](#-options)
 - [Where the analysers live](#-where-the-analysers-live)
 - [FAQ](#-faq)
@@ -77,7 +78,37 @@ A tagged pre-release is a release of its own all the same, and `changelog-lint` 
 
 The store's language list is written into the analyser, as the Nextcloud majors are into `consistency-audit`, and the report names the Django release it is taken from. ncmake ships `CHANGELOG.md` and every `CHANGELOG.*.md`, each with its `.license` sidecar (see [[Building and packaging]]). `make changelog` writes the English section; a translation is written by hand.
 
-Unlike the other two, `changelog-lint` exits 1 on a `[!]` finding. `make tag` runs it before its confirmation and refuses on that exit code; `make tag NO_CHANGELOG_LINT=1` tags regardless (see [[Releasing]]). Elsewhere the exit code stops a chain of commands, or fails a CI job, which holds a merge back only where branch protection makes it a required check.
+Unlike `consistency-audit` and `build-verify`, `changelog-lint` exits 1 on a `[!]` finding. `make tag` runs it before its confirmation and refuses on that exit code; `make tag NO_CHANGELOG_LINT=1` tags regardless (see [[Releasing]]). Elsewhere the exit code stops a chain of commands, or fails a CI job, which holds a merge back only where branch protection makes it a required check.
+
+## 🐘 What php-compat checks
+
+A Nextcloud server states the PHP versions it runs on in its `lib/versioncheck.php`, and the app states the servers it runs on in `appinfo/info.xml`. Between the two lies every PHP the app meets in the field. `make build` resolves the dependencies on the lowest of them, so a package that requires a PHP below the highest one installs without complaint, and a file that does not parse on another PHP does not show either, until a server runs it. `php-compat` checks two of them:
+
+| PHP | What it is |
+|---|---|
+| the floor | the PHP `make build` resolves against: `<php min-version>`, raised to the floor of the newest end-of-life Nextcloud major (see [[How ncmake understands your app]]) |
+| the ceiling | the newest PHP minor that the server of `<nextcloud max-version>` runs on, read from its stable branch, or from master for a major without one; a higher `<php max-version>` raises it |
+
+`PHP=all` checks every minor in between as well.
+
+Each runs in the build image of that minor, `ghcr.io/ernolf/ncmake-php:<minor>`, which carries the extensions a Nextcloud server offers, and does two things there:
+
+- `composer check-platform-reqs --no-dev`: whether every installed package, and the app's own `composer.json`, accepts this PHP
+- `php -l` over `appinfo/`, `lib/`, `templates/` and `vendor/`: whether every PHP file that ships parses on this PHP, and what this PHP reports as deprecated in it
+
+The findings:
+
+- `[!]` a `<php max-version>` below the ceiling: a server on a newer PHP refuses to enable the app
+- `[!]` a package, or the app, that requires a PHP the check ran on does not meet
+- `[!]` a shipped PHP file that does not parse
+- `[!]` a PHP version that could not be checked, an image that could not be pulled for instance
+- `[i]` a deprecation or warning while parsing, grouped by package; `--details` lists every file
+- `[i]` an extension the build image lacks, which depends on how a server builds its PHP rather than on the app
+- `[i]` a file of a dev package in `vendor/`, which `make build` does not ship
+- `[i]` no `vendor/` and no `composer.lock`, so composer had nothing to check
+- `[ok]` the PHP versions checked, and how many files parse on them
+
+It reads what is installed, so run it after `make build`: then `vendor/` holds what ships. Without `vendor/`, composer reads `composer.lock`, and only the files of the app are linted. The output of each run stays in `build/php-compat/<minor>`. It exits 1 on a `[!]` finding, so a CI job that runs it after `make build` fails on it. With `RUNTIME=bare` it runs on the PHP of the host, once per minor, and says that it did.
 
 ## 🎛️ Options
 
@@ -112,11 +143,22 @@ For `changelog-lint`:
 | `--json` | the whole result, findings included, and nothing else |
 | `--help` | the analyser's own option list |
 
+For `php-compat`:
+
+| | What it does |
+|---|---|
+| *(none)* | the floor and the ceiling |
+| `PHP=all` | every minor in between too |
+| `ARGS=--details` | every file behind the findings |
+| `ARGS=--json` | the whole result, findings included, and nothing else |
+| `ARGS=--help` | the analyser's own option list |
+
 ```sh
 make consistency-audit
 make build-verify ARGS="--details"
 make changelog-lint
 make build-verify ARGS=--json > verify.json
+make build && make php-compat PHP=all
 ```
 
 `--keep` and the build logs only survive with `RUNTIME=bare` and Node on the host: in a container the scratch tree lives in the container's own `/tmp` and goes with it.
@@ -127,7 +169,7 @@ Only the app itself is mounted into the container, so auditing a checkout outsid
 
 `make dev-init` fetches `mk/audit.mk` along with the other **developer modules**, so someone who only clones your app to build it never sees these targets.
 
-The analysers are dependency-free ESM files and share the report core with the [[Bundle analysis]], so findings read the same way everywhere. They live in the per-machine ncmake cache, are fetched on first use and refreshed on the same TTL and ETag terms as the modules, and are mounted read-only at `/ncmake` into the throwaway Node container. The fetch happens only when one of the targets is on the command line, so no other target in any app pays for it.
+The analysers are dependency-free ESM files and share the report core with the [[Bundle analysis]], so findings read the same way everywhere. They live in the per-machine ncmake cache, are fetched on first use and refreshed on the same TTL and ETag terms as the modules, and are mounted read-only at `/ncmake` into the throwaway Node container. The fetch happens only when one of the targets is on the command line, so no other target in any app pays for it. `php-compat` runs its PHP versions in the build images of ncmake and hands only their output to the analyser.
 
 ## ❓ FAQ
 
@@ -137,4 +179,4 @@ The analysers are dependency-free ESM files and share the report core with the [
 
 **A file is named as not reproducible. Is that my bug?** Not necessarily: a build that writes a timestamp or an unstable order into its output differs from itself. The verifier names such a file and passes no verdict on it, because nothing can be concluded from a build that does not reproduce.
 
-**Can CI run them?** `consistency-audit` and `changelog-lint` cost a second and read no network, which makes them cheap anywhere. `build-verify` installs and builds twice, so it belongs in a job that is allowed to take minutes. `consistency-audit` and `build-verify` are reporting targets, not gates: use `ARGS=--json` for a machine-readable result. `changelog-lint` exits 1 on a `[!]` finding, so its job fails where the App Store would publish the release without its changelog; made a required check, that failure holds the merge back.
+**Can CI run them?** `consistency-audit` and `changelog-lint` cost a second and read no network, which makes them cheap anywhere. `build-verify` installs and builds twice, so it belongs in a job that is allowed to take minutes. `consistency-audit` and `build-verify` are reporting targets, not gates: use `ARGS=--json` for a machine-readable result. `changelog-lint` exits 1 on a `[!]` finding, so its job fails where the App Store would publish the release without its changelog; made a required check, that failure holds the merge back. `php-compat` needs the network for `versioncheck.php` and the images, and runs one image per PHP version; it exits 1 on a `[!]` finding as well, so it fits a job after `make build`.

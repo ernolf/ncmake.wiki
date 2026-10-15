@@ -12,7 +12,7 @@ Every target at a glance, and what a machine needs to run them.
 | Build | `build`, `dist`, `composer ARGS=...`, `npm ARGS=...`, `psalm [ARGS=...]`, `reuse [FORCE=1]` |
 | Local deploy | `rsync TARGET=...`, `cp TARGET=...` |
 | Bundle analysis (module) | `bundle-report [ARGS=...]`, `build-audit [ARGS=...]` |
-| Checkout audit (module) | `consistency-audit [ARGS=...]`, `build-verify [ARGS=...]`, `changelog-lint [ARGS=...]` |
+| Checkout audit (module) | `consistency-audit [ARGS=...]`, `build-verify [ARGS=...]`, `changelog-lint [ARGS=...]`, `php-compat [PHP=all] [ARGS=...]` |
 | App Store (module) | `csr`, `register`, `publish`, `sign`, `release`, `list-releases`, `list-releases-full`, `list-for-author`, `delete-release`, `ratings` |
 | Integrity signature (module) | `integrity-enable`, `integrity-sign`, `integrity-check`, `dist-signed` |
 | CI workflows (module) | `workflows-list`, `workflows-install W=...`, `workflows-update` |
@@ -27,7 +27,7 @@ Targets marked `[m]` in the help are maintainer-only: they need repository write
 
 `make bundle-report` reports what a browser downloads when a page of this app opens, and which packages those bytes are made of. It reads the build output and nothing else, so `make build` comes first. `make build-audit` reads the half that never ships — bundler config, `package.json`, `src/` — and prices what it finds there in the bytes the build delivers. Options, output and findings: [[Bundle analysis]].
 
-`make consistency-audit` holds the statements the metadata makes against each other and names what a release still needs; it reads metadata only, no build and no network. `make build-verify` copies the tracked files into a scratch tree outside the app, installs and builds them twice and compares the result against the build output the checkout carries, so it is the one analyser that needs the network and takes minutes. `make changelog-lint` reads `CHANGELOG.md` and `CHANGELOG.<code>.md` as the App Store does and exits 1 when the store would publish this release without its changelog; `make tag` runs it before its confirmation. Details: [[Checkout audit]].
+`make consistency-audit` holds the statements the metadata makes against each other and names what a release still needs; it reads metadata only, no build and no network. `make build-verify` copies the tracked files into a scratch tree outside the app, installs and builds them twice and compares the result against the build output the checkout carries, so it is the one analyser that needs the network and takes minutes. `make changelog-lint` reads `CHANGELOG.md` and `CHANGELOG.<code>.md` as the App Store does and exits 1 when the store would publish this release without its changelog; `make tag` runs it before its confirmation. `make php-compat` runs the checkout on the PHP floor and on the newest PHP its highest declared server runs on, in the build image of each, and reports a package that refuses one of them, a file that does not parse and a `<php max-version>` below that ceiling; it exits 1 on such a finding. Details: [[Checkout audit]].
 
 All four analysers run in the throwaway Node container and are mounted in from the ncmake cache, so the host needs no Node toolchain and nothing is written into the app.
 
