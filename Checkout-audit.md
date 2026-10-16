@@ -40,6 +40,10 @@ It reads metadata only: no build, no install, no dependency tree, no bytes. That
 
 It copies the tracked files into a scratch tree outside the app, installs the locked dependencies there, runs the build — twice — and compares what came out against what the checkout carries.
 
+What it compares is where the build writes. Where the bundler config names that directory, `output.path` in a webpack or rspack config or `build.outDir` in a vite config, that directory counts, together with `js/` or `css/` only where git ignores them. A committed `js/` next to a config that writes to `dist/` is then the app's source. The config is read as text, not run, so a path counts only where the config writes it out literally, as a string or as `path.resolve(__dirname, 'dist')`. A computed one, or a config that leaves the output to a shared base config such as `@nextcloud/webpack-vue-config`, falls back on `js/` and `css/`. `ARGS=--build=<dir>` overrides both.
+
+Source files can sit in an output directory as well, next to what the build writes there. They are told apart by what refers to them: a relative import, a name the bundler config maps to a directory through `resolve.alias`, a `require.context` in webpack, an `import.meta.glob` in vite, or a name the app loads the file by in its PHP code, its templates or `info.xml`.
+
 Twice, because a single build cannot tell the two answers apart. A file that differs after one build was either built from another source or is written differently every time, and only a second build separates them: what both builds wrote byte for byte the same way is what this source produces, so a difference against the checkout is the checkout's. A file the two builds disagree on is named and gets no verdict, because no build reproduces it. `ARGS=--once` builds once and states the open question instead of answering it.
 
 Hashed file names are paired by content, so `app-3f9c1a2b.mjs` and `app-8b20de41.mjs` are read as one file under two names, and a reference that carries the hash counts as build metadata rather than a difference. A source map is compared as the map it is: what it was compiled from decides, the directory it records its sources under does not.
@@ -126,7 +130,7 @@ For `build-verify`:
 
 | `ARGS` | What it does |
 |---|---|
-| *(none)* | this app, `js/` and `css/` |
+| *(none)* | this app, where its bundler config writes, else `js/` and `css/` |
 | `--build=dist` | another output directory |
 | `--details` | adds the per-file tables, with the byte counts of both builds |
 | `--once` | one build instead of two |
