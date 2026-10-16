@@ -117,7 +117,7 @@ With `RUNTIME=bare` the analyser runs from the cache path directly, with the hos
 
 ## ❓ FAQ
 
-**Does it need a bundler, a config or a plugin?** No. It reads the output directory, so it works the same whether the app is built with vite, webpack or anything else.
+**Does it need a bundler, a config or a plugin?** No. It reads the output directory, so it works the same whether the app is built with vite, webpack or anything else. [Build tools](https://github.com/ernolf/ncmake/wiki/Build-tools) compares the bundlers in use and lists what `build-audit` reads from each config.
 
 **Why is a package missing from the breakdown?** The breakdown comes from the source maps. If the build ships none, the sizes are still exact but nothing can be attributed.
 

@@ -8,6 +8,7 @@
 - [[How ncmake understands your app]]
 - [[Building and packaging]]
 - [[Bundle analysis]]
+- [[Build tools]]
 - [[Checkout audit]]
 - [[Releasing]]
 - [[Integrity signature]]

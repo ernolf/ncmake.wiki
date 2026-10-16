@@ -17,6 +17,7 @@ Everything is derived from the app itself, so there is nothing to configure for 
 - **[[How ncmake understands your app]]** — what is read from `info.xml`, `composer.json`, `package.json`, `.gitignore`, and the container runtime
 - **[[Building and packaging]]** — `make build`, the allowlist keep model, deploying to a test instance
 - **[[Bundle analysis]]** — `make bundle-report`: what the browser loads per page; `make build-audit`: why it is that size
+- **[[Build tools]]**: webpack, vite, rspack, esbuild and rsbuild compared on App Store apps, and what ncmake reads from each
 - **[[Checkout audit]]** — `make consistency-audit`: whether the metadata agrees with itself; `make build-verify`: whether the committed build output comes from the source
 - **[[Releasing]]** — `make version`, `make changelog`, `make tag`
 - **[[Integrity signature]]** — `appinfo/signature.json` for the server's integrity check, signed at tag time and verified in the runner, without the key ever reaching CI
