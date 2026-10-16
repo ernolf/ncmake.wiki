@@ -28,7 +28,7 @@ make build      # composer + npm, each in a throwaway container
 make dist       # stage the runtime file set and pack the tarball
 ```
 
-The tarball lands in `build/artifacts/dist/<app_id>-<version>.tar.gz`. → **[[Building and packaging]]**
+The tarball lands in `build/artifacts/dist/<app_id>-<version>.tar.gz`. The lock file decides between npm, pnpm and yarn, the bundler is whatever your `build` script runs, and the container images are kept current and removed again on their own. → **[[Building and packaging]]**, **[[Build tools]]**
 
 ## 4. Deploy to a test instance
 
@@ -37,41 +37,42 @@ make build && make rsync TARGET=/var/www/nextcloud/apps OCC=1     # reachable ho
 make build && make cp    TARGET=<container>:/var/www/html/custom_apps OCC=1   # container / AIO
 ```
 
-`rsync`, `cp` and `dist` all deploy the identical staged file set — what you test is what a release ships. → **[[Building and packaging]]**, **[[Installation]]**
+`rsync`, `cp` and `dist` all deploy the identical staged file set, so what you test is what a release ships. → **[[Building and packaging]]**, **[[Installation]]**
 
 ## 5. Fetch the developer modules
 
-The workflow and App Store targets are developer modules, fetched once per machine:
+The audit, workflow, App Store and integrity targets are developer modules, fetched once per machine:
 
 ```sh
 make dev-init
 ```
 
-From now on `make help` also shows the module targets, in this app and every ncmake app on the machine. → **[[Workflows]]**, **[[App Store]]**
+From now on `make help` also shows the module targets, in this app and every ncmake app on the machine. Optionally, `make skill-install` puts the ncmake skill where an AI assistant finds it. → **[[Target reference]]**, **[[AI assistant]]**
 
-## 6. Install the CI workflows
+## 6. Check the app
+
+```sh
+make consistency-audit   # do the metadata files agree with each other
+make php-compat          # does it run on the PHP its servers run (after make build)
+make build-verify        # does the committed build output come from the source beside it
+make bundle-report       # what a browser loads per page
+make build-audit         # what in the checkout makes it that size
+```
+
+All of them only report; none changes the app. → **[[Checkout audit]]**, **[[Bundle analysis]]**
+
+## 7. Install the CI workflows
 
 ```sh
 make workflows-list
-make workflows-install W="release reuse lint-php lint-info-xml lint-php-cs psalm-matrix block-unconventional-commits"
-git add .github/workflows/
+make workflows-install W="release workflow-updater branch-cleanup lint-shell reuse lint-php lint-info-xml lint-php-cs psalm-matrix block-unconventional-commits" PR=1
 ```
 
-Commit the workflows together with their `.ncmake-workflows.json` lock file, and merge. → **[[Workflows]]**
+An app with a frontend adds `lint-eslint`, its node workflow and `lint-vue-imports`. `PR=1` commits the workflows together with their `.ncmake-workflows.json` lock file and opens the pull request. → **[[Workflows]]**
 
-## 7. Keep the workflows current (optional)
+## 8. Let the workflows maintain themselves (optional)
 
-Install the updater and set up the GitHub App it authenticates with, and you get a pull request whenever a managed workflow drifts from upstream:
-
-```sh
-make workflows-install W=workflow-updater
-```
-
-→ **[[Workflow updater]]**, **[[GitHub App]]** (and **[[GitHub PAT]]** for the token background)
-
-## 8. Have merged branches cleaned up (optional)
-
-Tick **Automatically delete head branches** in the repository settings, install the shipped `branch-cleanup.yml`, or both. → **[[Deleting merged branches]]**
+Set up the GitHub App the updater authenticates with, and `workflow-updater` opens a pull request whenever a managed workflow drifts from upstream. `branch-cleanup` deletes merged branches, alone or together with GitHub's **Automatically delete head branches**. → **[[Workflow updater]]**, **[[GitHub App]]**, **[[Deleting merged branches]]**
 
 ## 9. Onboard to the App Store (once per app)
 
@@ -98,10 +99,10 @@ make version     # on main: bump, branch ncmake/release/X.Y.Z, sync lockfiles
 make changelog   # on the release branch: generate the section from conventional commits
 # push, open the PR, merge
 git pull
-make tag         # on main: create and push the signed vX.Y.Z tag
+make tag         # on main: check the changelog, create and push the signed vX.Y.Z tag
 ```
 
-Publish the GitHub release so the release workflow attaches the tarball, then:
+`make version` also takes a pre-release such as `X.Y.Z-rc.1`. Publish the GitHub release so the release workflow attaches the tarball, then:
 
 ```sh
 make publish GH=1
@@ -109,6 +110,10 @@ make publish GH=1
 
 → **[[Releasing]]**, **[[App Store]]**
 
+## 12. Between releases and after them
+
+`make changelog` without a pending version bump collects the new entries under `## [Unreleased]`, so the next release section is half written already. When an older release line needs fixes, `make stable-branch` opens `stableX.Y` from its newest tag. → **[[Releasing]]**
+
 ## From here on
 
-The updater keeps your workflows current, branch cleanup keeps the repository tidy, and each new release is step 11 again. Everything else stays derived from the app — there is no scaffolding to maintain. → **[[Why ncmake]]**
+The updater keeps your workflows current, branch cleanup keeps the repository tidy, and each new release is step 11 again. Everything else stays derived from the app, so there is no scaffolding to maintain. → **[[Why ncmake]]**
