@@ -31,7 +31,7 @@ All credentials live in one directory, `~/.nextcloud/certificates/` by default (
 |---|---|
 | `<app_id>.crt` (or `.cert`, both are accepted) | the app certificate issued via [app-certificate-requests](https://github.com/nextcloud/app-certificate-requests) |
 | `<app_id>.key` | the private key |
-| `appstore_api-token` | your API token from the [App Store account page](https://apps.nextcloud.com/account/token) |
+| `appstore_api‑token` | your API token from the [App Store account page](https://apps.nextcloud.com/account/token) |
 
 `make help` shows for each of the three whether it was found (green check or red cross, with the real filename), so a missing piece is visible before any target fails.
 
@@ -108,11 +108,11 @@ make delete-release NIGHTLY=1
 
 | Target | What it does |
 |---|---|
-| `make list-releases` | your published releases, compact JSON |
-| `make list-releases-full` | the full App Store entry |
-| `make list-for-author` | all apps of an author (prompts for a name) |
-| `make ratings` | ratings and comments for the app |
-| `make delete-release` | deletes one release, interactively, with confirmation |
+| `make list‑releases` | your published releases, compact JSON |
+| `make list‑releases‑full` | the full App Store entry |
+| `make list‑for‑author` | all apps of an author (prompts for a name) |
+| `make ratings` | ratings and comments for the app |
+| `make delete‑release` | deletes one release, interactively, with confirmation |
 
 The read-only targets cache `apps.json` with ETag revalidation under `build/cache/`, so repeated calls are fast and gentle to the API.
 

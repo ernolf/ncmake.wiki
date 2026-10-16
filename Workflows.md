@@ -49,11 +49,11 @@ The `ncmake` source carries six workflows. Three drive ncmake's own machinery, t
 | Workflow | What it does | Check to require |
 |---|---|---|
 | `release.yml` | builds the release tarball and attaches it to the release, see [below](#-the-ncmake-release-workflow) | — |
-| `workflow-updater.yml` | opens the pull request that keeps the managed workflows current, see [[Workflow updater]] | — |
-| `branch-cleanup.yml` | deletes the head branch after its pull request is merged, see [[Deleting merged branches]] | — |
-| `lint-shell.yml` | `shellcheck` over every tracked shell script | `shellcheck` |
-| `lint-php-syntax.yml` | `php -l` over every tracked PHP file, on a version matrix | `php-lint-summary` |
-| `lint-vue-imports.yml` | refuses an import of the `@nextcloud/vue` package root instead of a per-component entry point | `@nextcloud/vue root imports` |
+| `workflow‑updater.yml` | opens the pull request that keeps the managed workflows current, see [[Workflow updater]] | — |
+| `branch‑cleanup.yml` | deletes the head branch after its pull request is merged, see [[Deleting merged branches]] | — |
+| `lint‑shell.yml` | `shellcheck` over every tracked shell script | `shellcheck` |
+| `lint‑php‑syntax.yml` | `php -l` over every tracked PHP file, on a version matrix | `php-lint-summary` |
+| `lint‑vue‑imports.yml` | refuses an import of the `@nextcloud/vue` package root instead of a per-component entry point | `@nextcloud/vue root imports` |
 
 The three lint gates find their own work with `git ls-files`, so there is nothing to configure and no path to list, and a repository that has nothing of that kind in it passes instead of failing. None of them reads `appinfo/info.xml` or `composer.json`, so they fit a plain repository just as well as a Nextcloud app.
 
@@ -91,11 +91,11 @@ prints every workflow of every source with its status:
 |---|---|
 | *(empty)* | available, not installed |
 | `installed` | installed and identical to the recorded state, upstream unchanged |
-| `update available` | upstream changed since the install — `workflows-update` picks it up |
+| `update available` | upstream changed since the install — `workflows-update` picks it up |
 | `modified` | you edited the local file — never overwritten by `workflows-update` |
 | `missing` | in the lock file but deleted locally — reinstalled by `workflows-update` |
 | `unmanaged` | present in `.github/workflows/` but not installed through ncmake |
-| `gone upstream` | managed, but the source no longer offers it |
+| `gone upstream` | managed, but the source no longer offers it |
 
 ```sh
 make workflows-install W="reuse lint-php lint-info-xml"
@@ -119,13 +119,13 @@ By default both `workflows-install` and `workflows-update` do exactly one thing:
 
 | You run | Refresh files | Branch + commit | Push | Open PR |
 |---|:---:|:---:|:---:|:---:|
-| `make workflows-update` *(default)* | ✅ | | | |
-| `make workflows-update COMMIT=1` | ✅ | ✅ | | |
-| `make workflows-update PR=1` | ✅ | ✅ | ✅ | ✅ |
+| `make workflows‑update` *(default)* | ✅ | | | |
+| `make workflows‑update COMMIT=1` | ✅ | ✅ | | |
+| `make workflows‑update PR=1` | ✅ | ✅ | ✅ | ✅ |
 | | | | | |
-| `make workflows-install W="…"` *(default)* | ✅ | | | |
-| `make workflows-install W="…" COMMIT=1` | ✅ | ✅ | | |
-| `make workflows-install W="…" PR=1` | ✅ | ✅ | ✅ | ✅ |
+| `make workflows‑install W="…"` *(default)* | ✅ | | | |
+| `make workflows‑install W="…" COMMIT=1` | ✅ | ✅ | | |
+| `make workflows‑install W="…" PR=1` | ✅ | ✅ | ✅ | ✅ |
 
 **`COMMIT=1` — commit on a branch, stop before pushing.** Starting from `main` or a `stable*` branch, it creates the branch (`ncmake/ci/workflow-update` for update, `ncmake/ci/workflows-install` for install), refreshes or installs there, and commits with a `Signed-off-by`. The commit message is a fixed first line plus **one bullet per file that actually changed**, read straight from the staged diff:
 
@@ -176,7 +176,7 @@ GitHub's workflow templates may contain placeholders in the form `$default-branc
 
 | Placeholder | Replaced with |
 |---|---|
-| `$default-branch` | the default branch of your origin remote (falls back to `main`) |
+| `$default‑branch` | the default branch of your origin remote (falls back to `main`) |
 
 Unknown placeholders of that form are left as-is and reported with a warning, so a new upstream placeholder never breaks the install — you edit the file manually and the manager treats your edit as `modified` from then on. Everything else in the files — `${{ ... }}` expressions, shell variables in `run:` blocks — is none of the manager's business and passes through untouched.
 
@@ -184,7 +184,7 @@ Unknown placeholders of that form are left as-is and reported with a warning, so
 
 | Rewritten from | to |
 |---|---|
-| `ubuntu-latest-low` | `ubuntu-latest` |
+| `ubuntu‑latest‑low` | `ubuntu-latest` |
 
 **Whether to rewrite is decided automatically** from the owner of your `origin` remote. A repo *inside* the org that owns those runners keeps the labels (it really has them); every other repo gets the rewrite. So a `nextcloud/…` repo and your own `you/…` repo both do the right thing with no configuration. The org is `wf_runner_org` (default `nextcloud`); the rules are `wf_runner_rewrite` (space-separated `old=new` pairs). Override either in `ncmake.mk`:
 

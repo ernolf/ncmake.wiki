@@ -140,12 +140,12 @@ occ integrity:check-app -vvv -- <app_id>
 
 | Target | | What it does |
 |---|---|---|
-| `make integrity-enable` | `[m]` | copies the certificate to `.ncmake/certificate.crt` for you to commit — marks the app as signed |
-| `make integrity-sign` | `[m]` | writes `appinfo/signature.json` into the staged tree; `DIR=<path>` signs an existing tree |
-| `make integrity-check` | | holds a tree against its `signature.json`; `DIR=<path>` or `TARBALL=<file>`; needs no key, runs in CI |
-| `make dist-signed` | `[m]` | stage + sign + check + tarball, in that order |
-| `make integrity-tag` | `[m]` | the step `make tag` runs; not called by hand |
-| `make integrity-gist-drop` | `[m]` | the step `make publish` runs; not called by hand |
+| `make integrity‑enable` | `[m]` | copies the certificate to `.ncmake/certificate.crt` for you to commit — marks the app as signed |
+| `make integrity‑sign` | `[m]` | writes `appinfo/signature.json` into the staged tree; `DIR=<path>` signs an existing tree |
+| `make integrity‑check` | | holds a tree against its `signature.json`; `DIR=<path>` or `TARBALL=<file>`; needs no key, runs in CI |
+| `make dist‑signed` | `[m]` | stage + sign + check + tarball, in that order |
+| `make integrity‑tag` | `[m]` | the step `make tag` runs; not called by hand |
+| `make integrity‑gist‑drop` | `[m]` | the step `make publish` runs; not called by hand |
 
 `make help` shows whether certificate, key and `.ncmake/certificate.crt` are in place, and `make help-<target>` explains any of them in depth.
 

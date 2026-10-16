@@ -33,11 +33,11 @@ Each run takes the commits since the last commit that changed `CHANGELOG.md`, an
 
 | Command | Result |
 |---|---|
-| `make changelog` | writes the entries and prints the commands: `git commit --amend --no-edit` into the unpushed commit they describe, or a `docs(changelog): update the unreleased section` commit of its own |
-| `make changelog AMEND=1` | folds the entries into the current commit; refuses when it is already pushed |
-| `make changelog AMEND=1 PR=1` | the same, then pushes the branch and opens its pull request with the commit's subject and body |
-| `make changelog COMMIT=1` | from `main` or `stable*`: commits on `ncmake/docs/changelog`, one bullet per new entry, and prints the push command |
-| `make changelog PR=1` | implies `COMMIT=1`, pushes and opens the pull request |
+| `make changelog` | writes the entries and prints the commands: `git commit --amend --no-edit` into the unpushed commit they describe, or a `docs(changelog): update the unreleased section` commit of its own |
+| `make changelog AMEND=1` | folds the entries into the current commit; refuses when it is already pushed |
+| `make changelog AMEND=1 PR=1` | the same, then pushes the branch and opens its pull request with the commit's subject and body |
+| `make changelog COMMIT=1` | from `main` or `stable*`: commits on `ncmake/docs/changelog`, one bullet per new entry, and prints the push command |
+| `make changelog PR=1` | implies `COMMIT=1`, pushes and opens the pull request |
 
 On `stableX.Y` the branch is `ncmake/docs/changelog-stableX.Y`, and the pull request goes against the line. `BODY=<path>` replaces the text below the bullets of the pull request. Like the workflow targets, `COMMIT=1` refuses when the branch already exists locally or on origin, and discards it again when there was nothing to commit; see [[Workflows]].
 

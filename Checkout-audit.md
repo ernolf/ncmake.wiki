@@ -121,31 +121,31 @@ It reads what is installed, so run it after `make build`: then `vendor/` holds w
 | `ARGS` | What it does |
 |---|---|
 | *(none)* | this app |
-| `--details` | adds the tables behind the findings |
-| `"--details --top=0"` | and no row limit in those tables |
-| `--json` | the whole result, findings included, and nothing else |
-| `--help` | the analyser's own option list |
+| `‑‑details` | adds the tables behind the findings |
+| `"‑‑details ‑‑top=0"` | and no row limit in those tables |
+| `‑‑json` | the whole result, findings included, and nothing else |
+| `‑‑help` | the analyser's own option list |
 
 For `build-verify`:
 
 | `ARGS` | What it does |
 |---|---|
 | *(none)* | this app, where its bundler config writes, else `js/` and `css/` |
-| `--build=dist` | another output directory |
-| `--details` | adds the per-file tables, with the byte counts of both builds |
-| `--once` | one build instead of two |
-| `--keep` | keeps the scratch tree and the log each build step writes |
-| `--json` | the whole result, findings included, and nothing else |
-| `--help` | the analyser's own option list |
+| `‑‑build=dist` | another output directory |
+| `‑‑details` | adds the per-file tables, with the byte counts of both builds |
+| `‑‑once` | one build instead of two |
+| `‑‑keep` | keeps the scratch tree and the log each build step writes |
+| `‑‑json` | the whole result, findings included, and nothing else |
+| `‑‑help` | the analyser's own option list |
 
 For `changelog-lint`:
 
 | `ARGS` | What it does |
 |---|---|
 | *(none)* | this app, this version |
-| `--nightly` | the section a nightly is read from |
-| `--json` | the whole result, findings included, and nothing else |
-| `--help` | the analyser's own option list |
+| `‑‑nightly` | the section a nightly is read from |
+| `‑‑json` | the whole result, findings included, and nothing else |
+| `‑‑help` | the analyser's own option list |
 
 For `php-compat`:
 
@@ -153,9 +153,9 @@ For `php-compat`:
 |---|---|
 | *(none)* | the floor and the ceiling |
 | `PHP=all` | every minor in between too |
-| `ARGS=--details` | every file behind the findings |
-| `ARGS=--json` | the whole result, findings included, and nothing else |
-| `ARGS=--help` | the analyser's own option list |
+| `ARGS=‑‑details` | every file behind the findings |
+| `ARGS=‑‑json` | the whole result, findings included, and nothing else |
+| `ARGS=‑‑help` | the analyser's own option list |
 
 ```sh
 make consistency-audit

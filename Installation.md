@@ -162,7 +162,7 @@ make build && make cp TARGET=nextcloud-aio-nextcloud:/var/www/html/custom_apps O
 |---|---|---|
 | `podman` | rootless podman (default when present) | daemonless, files owned by you |
 | `docker` | standard rootful docker | ncmake maps your uid/gid in, so no root-owned files appear |
-| `docker-rootless` | rootless docker | |
+| `docker‑rootless` | rootless docker | |
 | `bare` | no container | `composer` and `npm` must be on the `PATH` |
 
 ```sh

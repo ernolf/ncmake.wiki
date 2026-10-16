@@ -73,14 +73,14 @@ What the bundler or a library decides on its own — how vite cuts its chunks, t
 | `ARGS` | What it does |
 |---|---|
 | *(none)* | every entry of `js/` |
-| `--details` | adds the per-file, per-package and per-module tables behind the verdict |
-| `"--details --top=0"` | and no row limit in those tables |
-| `--entry=main.mjs` | one entry only |
-| `"--details --modules=@nextcloud/vue"` | that package broken down per module |
+| `‑‑details` | adds the per-file, per-package and per-module tables behind the verdict |
+| `"‑‑details ‑‑top=0"` | and no row limit in those tables |
+| `‑‑entry=main.mjs` | one entry only |
+| `"‑‑details ‑‑modules=@nextcloud/vue"` | that package broken down per module |
 | `dist` | read `dist/` instead of `js/` |
-| `--css=build/css` | stylesheets that do not live in the sibling `css/` |
-| `--json` | the whole result, findings included, and nothing else |
-| `--help` | the analyser's own option list |
+| `‑‑css=build/css` | stylesheets that do not live in the sibling `css/` |
+| `‑‑json` | the whole result, findings included, and nothing else |
+| `‑‑help` | the analyser's own option list |
 
 ```sh
 make bundle-report ARGS="--details"
@@ -93,12 +93,12 @@ For `build-audit`:
 | `ARGS` | What it does |
 |---|---|
 | *(none)* | this checkout, `src/` against `js/` |
-| `--details` | adds the tables behind the findings, including what the bundler decided on its own |
-| `"--details --top=0"` | and no row limit in those tables |
-| `--build=dist` | built assets in `dist/` instead of `js/` |
-| `--src=srcjs` | source outside `src/` |
-| `--json` | the whole result, findings included, and nothing else |
-| `--help` | the analyser's own option list |
+| `‑‑details` | adds the tables behind the findings, including what the bundler decided on its own |
+| `"‑‑details ‑‑top=0"` | and no row limit in those tables |
+| `‑‑build=dist` | built assets in `dist/` instead of `js/` |
+| `‑‑src=srcjs` | source outside `src/` |
+| `‑‑json` | the whole result, findings included, and nothing else |
+| `‑‑help` | the analyser's own option list |
 
 With `--entry` the leftover check is skipped: a file that no reported page loads may well be loaded by an entry that was left out.
 
