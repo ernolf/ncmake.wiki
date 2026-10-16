@@ -76,14 +76,17 @@ It pushes the branch you are on, under its own name, after asking you once.
 **Set it up:**
 
 ```sh
-git config --global alias.puh '!b=$(git symbolic-ref --short -q HEAD) || { echo "detached HEAD, no branch" >&2; exit 1; }; case "$b" in main|master) echo "on $b, create the branch first" >&2; exit 1;; esac; printf "push %s to origin? [y/N] " "$b"; read a; [ "$a" = y ] && git push -u origin "$b"'
+git config --global alias.puh '!b=$(git symbolic-ref --short -q HEAD) || { echo "detached HEAD, no branch" >&2; exit 1; }; case "$b" in main|master) echo "on $b, create the branch first" >&2; exit 1;; esac; [ -t 0 ] || { echo "no terminal to ask on" >&2; exit 1; }; printf "push %s to origin? [y/n] " "$b"; s=$(stty -g); trap "stty $s" EXIT; trap "exit 130" INT; stty -icanon -echo min 1 time 0; while a=$(dd bs=1 count=1 2>/dev/null); do case "$a" in [yY]) echo "$a"; stty "$s"; git push -u origin "$b"; exit;; [nN]) echo "$a"; exit 1;; esac; done'
 ```
 
 **What it guards against.** `git pu HEAD` would also push the current branch without typing its name, but it pushes whatever you are on. If you forgot to create the branch, it pushes `main` straight to `origin/main`; if a typo created the branch under a different name, nothing shows it. `git puh`
 
 1. stops when no branch is checked out (detached HEAD),
 2. stops on `main` or `master`, so a forgotten `git switch -c` cannot reach the default branch,
-3. shows the name of the branch and pushes it with `-u origin` only after you answer `y`. That prompt is where a misspelt branch name becomes visible.
+3. stops when there is no terminal to ask on, instead of waiting for an answer that cannot come,
+4. shows the name of the branch and pushes it with `-u origin` only after you press `y`. That prompt is where a misspelt branch name becomes visible.
+
+The answer is a single key, no Enter: `y` or `Y` pushes, `n` or `N` cancels, and every other key, a stray Enter included, is ignored until one of the four comes. The alias reads the key with `stty` and `dd` rather than `read -n 1`, because git runs an alias with `/bin/sh`, which is dash on Debian and Ubuntu, and `read -n` is bash only. The terminal settings are restored on every way out, Ctrl-C included.
 
 The push is its only step that changes anything, so after a failed push, a network timeout for example, `git puh` is simply run again.
 
