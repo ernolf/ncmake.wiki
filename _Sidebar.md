@@ -40,3 +40,7 @@
 
 - [[Why ncmake]]
 - [[Step by step]]
+
+**Reference**
+
+- [[Glossary]]

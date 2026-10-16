@@ -44,6 +44,10 @@ Everything is derived from the app itself, so there is nothing to configure for 
 
 - **[[Git tips]]** — aliases that shorten the branch, push and clean-up round trip and guard against pushing the wrong branch
 
+**Reference**
+
+- **[[Glossary]]**: every term this wiki uses, with a short meaning and the pages it appears on
+
 ## Step by step
 
 The **[[Step by step]]** guide walks through the whole life of an app with ncmake, from the first `make` to a published release, in order.
