@@ -50,6 +50,8 @@ Hashed file names are paired by content, so `app-3f9c1a2b.mjs` and `app-8b20de41
 
 An initialized submodule is source like the app's own, so its tracked files are copied too. One the checkout has not initialized cannot be, and when the build then fails, the report names the submodule and says the build could not be verified, rather than blame the app for source the rebuild never had. `git submodule update --init` fetches it.
 
+The scratch tree is a git repository with the `HEAD` and the tags of the checkout, and git lists exactly the files copied into it, so a build that runs `git ls-files` or `git describe` gets the answers a fresh clone gives. The build output stays out of the tree, so `git describe --dirty` reports it as dirty.
+
 The checkout is read and never written to — the build output in it stays where it is, nothing is installed into it, and the scratch tree is removed again.
 
 > [!IMPORTANT]

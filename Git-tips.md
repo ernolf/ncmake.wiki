@@ -111,10 +111,10 @@ You end up on an up-to-date `main`, and the branch is deleted. Its name is taken
 **Set it up:**
 
 ```sh
-git config --global alias.merged '!f() { b=$1; if [ -z "$b" ]; then b=$(git symbolic-ref --short -q HEAD) || { echo "detached HEAD, name the branch: git merged <branch>" >&2; return 1; }; fi; case "$b" in main|master) echo "on $b, name the merged branch: git merged <branch>" >&2; return 1;; esac; git rev-parse -q --verify "refs/heads/$b" >/dev/null || { echo "no local branch $b" >&2; return 1; }; if [ "$(git symbolic-ref --short -q HEAD)" = main ]; then git pull --prune --ff-only || return 1; else old=$(git rev-parse -q --verify refs/heads/main); git fetch --prune origin main:main && git switch main || return 1; [ -z "$old" ] || [ "$old" = "$(git rev-parse HEAD)" ] || git --no-pager diff --stat "$old" HEAD; fi; git branch -D "$b"; }; f'
+git config --global alias.merged '!f() { b=$1; if [ -z "$b" ]; then b=$(git symbolic-ref --short -q HEAD) || { echo "detached HEAD, name the branch: git merged <branch>" >&2; return 1; }; fi; case "$b" in main|master) echo "on $b, name the merged branch: git merged <branch>" >&2; return 1;; esac; git rev-parse -q --verify "refs/heads/$b" >/dev/null || { echo "no local branch $b" >&2; return 1; }; if [ "$(git symbolic-ref --short -q HEAD)" = main ]; then git pull --prune --ff-only || return 1; else old=$(git rev-parse -q --verify refs/heads/main); git fetch --prune origin "+refs/heads/*:refs/remotes/origin/*" main:main && git switch main || return 1; [ -z "$old" ] || [ "$old" = "$(git rev-parse HEAD)" ] || git --no-pager diff --stat "$old" HEAD; fi; git branch -D "$b"; }; f'
 ```
 
-**How it works.** It fetches and fast-forwards the local `main` without leaving the branch, then switches to `main`, lists the files the merge changed with `git diff --stat`, as `git pull` would, and deletes the branch. `--prune` also drops the remote-tracking refs of branches that are gone on GitHub.
+**How it works.** It fetches and fast-forwards the local `main` without leaving the branch, then switches to `main`, lists the files the merge changed with `git diff --stat`, as `git pull` would, and deletes the branch. The fetch names the remote-tracking refspec next to `main:main`, because `--prune` only removes refs that match a refspec given on the command line; that way it also drops the remote-tracking refs of branches that are gone on GitHub.
 
 Every step can fail on its own, a network timeout most of all, and the alias can simply be run again after any of them:
 
