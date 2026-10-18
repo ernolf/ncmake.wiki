@@ -27,7 +27,7 @@ The second half is what a release needs and a checkout can be missing:
 - the `<repository>` and `<bugs>` links, the only way from a published release back to the project
 - a `<nextcloud>` range that names servers that exist and reaches no further than the [App Store publishing rules](https://docs.nextcloud.com/server/latest/developer_manual/app_publishing_maintenance/publishing.html) allow at the time of the release: the newest released major plus one
 - an app name in `<name>` without Nextcloud in it, which those rules demand as well
-- an `engines.node` that admits a Node line the release can be built on. ncmake picks the build Node from the [Node.js release schedule](https://github.com/nodejs/Release), and the audit picks it the same way. A range that admits only end-of-life lines is a `[!]` finding that names the line the release is built on, the date it reached end of life and the oldest line still maintained. A range that admits no line released so far is one as well, with the first line it admits and its start date, since make then falls back to `node:lts`, which the range does not admit. So is a range that admits no LTS line, with the date the first line it admits enters LTS: a contributor on the current LTS cannot build the app
+- an `engines.node` that admits a Node line the release can be built on. ncmake picks the build Node from the [Node.js release schedule](https://github.com/nodejs/Release), and the audit picks it the same way. A range that admits only end-of-life lines is a `[!]` finding that names the line the release is built on, the date it reached end of life and the oldest line still maintained. A range that admits no line released so far is one as well, with the first line it admits and its start date, since make then falls back to the newest LTS line, which the range does not admit. So is a range that admits no LTS line, with the date the first line it admits enters LTS: a contributor on the current LTS cannot build the app
 - a lockfile, and one rather than two
 - a licence stated the same way everywhere
 - a linter that a script calls while no configuration for it is in the tree
@@ -55,12 +55,12 @@ An initialized submodule is source like the app's own, so its tracked files are 
 
 The scratch tree is a git repository with the `HEAD` and the tags of the checkout, and git lists exactly the files copied into it, so a build that runs `git ls-files` or `git describe` gets the answers a fresh clone gives. The build output stays out of the tree, so `git describe --dirty` reports it as dirty.
 
-In a container the analyser runs on `lib_node_image` like every other one, so an `engines.node` that admits only Node 14 or 16 cannot keep it from loading. The build steps run on the Node the app declares all the same: the `/usr/local` of `node_image`, where the Node images keep node, npm and corepack, is copied out of a container that is created from that image and never started, mounted read-only, and its `bin` goes first on `PATH` for the build steps alone. An app on an end-of-life Node line is rebuilt like any other, and the runtime line of the report names the Node the build ran on.
+In a container the analyser runs on `lib_node_image` with the newest LTS line like every other one, so an `engines.node` that admits only Node 14 or 16 cannot keep it from loading. The build steps run on the Node line the app declares all the same: the directory of that line from nodejs.org, the one `make build` runs on, is mounted read-only beside it, and its `bin` goes first on `PATH` for the build steps alone. For a `node_image` of your own, its `/usr/local`, where the Node images keep node, npm and corepack, is copied out of a container that is created from that image and never started, and mounted in its place. An app on an end-of-life Node line is rebuilt like any other, and the runtime line of the report names the Node the build ran on.
 
 The checkout is read and never written to — the build output in it stays where it is, nothing is installed into it, and the scratch tree is removed again.
 
 > [!IMPORTANT]
-> This is the one analyser that installs and builds, so it needs the network and takes minutes rather than a second. Where it runs it needs git and npm: in a container `lib_node_image` brings git and `node_image` the npm, with `RUNTIME=bare` the host brings both.
+> This is the one analyser that installs and builds, so it needs the network and takes minutes rather than a second. Where it runs it needs git and npm: in a container `lib_node_image` brings git and the mounted Node line the npm, with `RUNTIME=bare` the host brings both.
 
 ## 📜 What changelog-lint checks
 

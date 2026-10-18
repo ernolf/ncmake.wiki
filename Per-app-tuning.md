@@ -38,8 +38,8 @@ Set on the command line (`make build RUNTIME=bare`), in the environment, or pers
 | `php_extensions` | the extensions a Nextcloud server offers | the extensions compiled into `php_image` (see [[How ncmake understands your app]]); one the base image loads already is skipped; one the published image lacks makes ncmake build `php_image` locally |
 | `analysis_image` | `docker.io/library/composer:2` | image for `composer` and `psalm` (current PHP, fully tooled) |
 | `PHP` | `max` | `max` → `analysis_image`, `min` → `php_image` (build floor); `make build` forces `min` |
-| `node_image` | `docker.io/library/node:<major>`, the newest LTS line `engines.node` allows that is not end of life | Node container image |
-| `lib_node_image` | `docker.io/library/node:lts` | Node image the analysers run on (`consistency-audit`, `changelog-lint`, `php-compat`, `bundle-report`, `build-audit`, `build-verify`); the build steps of `build-verify` run on the Node of `node_image`, copied out of that image |
+| `node_image` | `ghcr.io/ernolf/ncmake-node:latest`, with the Node line `engines.node` picks mounted at `/usr/local` | the image npm runs in; set to another image, it runs as it is, on its own Node |
+| `lib_node_image` | `ghcr.io/ernolf/ncmake-node:latest`, with the newest LTS line mounted at `/usr/local` | the image the analysers run in (`consistency-audit`, `changelog-lint`, `php-compat`, `bundle-report`, `build-audit`, `build-verify`); the build steps of `build-verify` run on the Node line of `node_image`, or on the Node copied out of a `node_image` of your own |
 | `IMAGE_CHECK_MIN` | `1440` | minutes between upstream checks of a container image; a superseded image is removed right away |
 | `IMAGE_SOURCES` | (unset) | a file of your own that lists the registries to pull each image from, used instead of ncmake's `core/image-sources` |
 | `IMAGE_IDLE_MIN` | `10` | idle minutes after the last ncmake container run before the images ncmake pulled are removed; also the span from which `make image-clean OLD=1` counts an image ncmake pulled or built as unused |
