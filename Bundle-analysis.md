@@ -85,6 +85,7 @@ What the bundler or a library decides on its own — how vite cuts its chunks, t
 ```sh
 make bundle-report ARGS="--details"
 make bundle-report ARGS=--json > report.json
+make bundle-report JSON=report.json
 make help-bundle-report
 ```
 
@@ -101,6 +102,8 @@ For `build-audit`:
 | `‑‑help` | the analyser's own option list |
 
 With `--entry` the leftover check is skipped: a file that no reported page loads may well be loaded by an entry that was left out.
+
+For both targets, `JSON=<file>` writes the JSON of `ARGS=--json` to `<file>` as well, from the same run, and the report is printed as without it. The file can lie outside the app; it is replaced once the run is complete, and a run that stops on an error writes none.
 
 The hints the report prints name the command you typed, not a path inside the container, because the target hands its own invocation to the analyser.
 
@@ -123,4 +126,4 @@ With `RUNTIME=bare` the analyser runs from the cache path directly, with the hos
 
 **Do I need both?** `bundle-report` tells you what a page costs, `build-audit` tells you what in the checkout makes it cost that. The audit is the one to run when a report finding needs a cause, and the only one that says anything at all on a checkout that was never built.
 
-**Can CI run it?** Both are reporting targets, not gates: it always exits 0 for a readable build, and the machine-readable form is `ARGS=--json`. The gate that fails a pull request over the root-import defect is [`lint-vue-imports`](https://github.com/ernolf/ncmake/wiki/Workflows#-the-workflows-ncmake-ships).
+**Can CI run it?** Both are reporting targets, not gates: it always exits 0 for a readable build, and the machine-readable form is `ARGS=--json`, or `JSON=<file>` beside the report. The gate that fails a pull request over the root-import defect is [`lint-vue-imports`](https://github.com/ernolf/ncmake/wiki/Workflows#-the-workflows-ncmake-ships).

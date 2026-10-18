@@ -47,7 +47,9 @@ What it compares is where the build writes. Where the bundler config names that 
 
 Source files can sit in an output directory as well, next to what the build writes there. They are told apart by what refers to them: a relative import, a name the bundler config maps to a directory through `resolve.alias`, a `require.context` in webpack, an `import.meta.glob` in vite, or a name the app loads the file by in its PHP code, its templates or `info.xml`.
 
-Twice, because a single build cannot tell the two answers apart. A file that differs after one build was either built from another source or is written differently every time, and only a second build separates them: what both builds wrote byte for byte the same way is what this source produces, so a difference against the checkout is the checkout's. A file the two builds disagree on is named and gets no verdict, because no build reproduces it. `ARGS=--once` builds once and states the open question instead of answering it.
+Twice, because a single build cannot tell the two answers apart. A file that differs after one build was either built from another source or is written differently every time, and only a second build separates them: what both builds wrote byte for byte the same way is what this source produces, so a difference against the checkout is the checkout's. A file the two builds disagree on is named and gets no verdict, because no build reproduces it. The second build runs in another directory, so output that depends on where the build ran counts as not reproducible too. `ARGS=--once` builds once and states the open question instead of answering it.
+
+A difference both builds reproduce means the output in the checkout was built from another source, and `make build` is the remedy. Where git ignores the output and `make build` has just run on this working tree, that cannot be the reason: `ARGS=--fresh` says so, and the same difference then reads as a build that depends on something a fresh clone does not have, or on the directory it ran in. That output is a build of this source in another directory as well: where it matches the first build on every file name and every byte but build metadata, it stands in for the second build, which then does not run.
 
 Hashed file names are paired by content, so `app-3f9c1a2b.mjs` and `app-8b20de41.mjs` are read as one file under two names, and a reference that carries the hash counts as build metadata rather than a difference. A source map is compared as the map it is: what it was compiled from decides, the directory it records its sources under does not.
 
@@ -105,7 +107,7 @@ A Nextcloud server states the PHP versions it runs on in its `lib/versioncheck.p
 Each runs in the build image of that minor, `ghcr.io/ernolf/ncmake-php:<minor>`, which carries the extensions a Nextcloud server offers, and does two things there:
 
 - `composer check-platform-reqs --no-dev`: whether every installed package, and the app's own `composer.json`, accepts this PHP
-- `php -l` over `appinfo/`, `lib/`, `templates/` and `vendor/`: whether every PHP file that ships parses on this PHP, and what this PHP reports as deprecated in it
+- `php -l` over `appinfo/`, `lib/`, `templates/` and `vendor/`: whether every PHP file that ships parses on this PHP, and what this PHP reports as deprecated in it. The lint loads no extension, since a parse calls none, runs as many PHP processes as the runtime has processors and, from PHP 8.3 on, lints 64 files per process
 
 The findings:
 
@@ -141,6 +143,7 @@ For `build-verify`:
 | `‑‑build=dist` | another output directory |
 | `‑‑details` | adds the per-file tables, with the byte counts of both builds |
 | `‑‑once` | one build instead of two |
+| `‑‑fresh` | the output was built by `make build` right before, on this working tree |
 | `‑‑keep` | keeps the scratch tree and the log each build step writes |
 | `‑‑json` | the whole result, findings included, and nothing else |
 | `‑‑help` | the analyser's own option list |
@@ -169,8 +172,12 @@ make consistency-audit
 make build-verify ARGS="--details"
 make changelog-lint
 make build-verify ARGS=--json > verify.json
+make build && make build-verify ARGS=--fresh
+make consistency-audit JSON=audit.json
 make build && make php-compat PHP=all
 ```
+
+Each of the four targets takes `JSON=<file>`, which writes the JSON of `ARGS=--json` to `<file>` as well, from the same run, and the report is printed as without it. The file can lie outside the app; it is replaced once the run is complete, and a run that stops on an error writes none.
 
 `--keep` and the build logs only survive with `RUNTIME=bare` and Node on the host: in a container the scratch tree lives in the container's own `/tmp` and goes with it.
 
@@ -190,4 +197,4 @@ The analysers are dependency-free ESM files and share the report core with the [
 
 **A file is named as not reproducible. Is that my bug?** Not necessarily: a build that writes a timestamp or an unstable order into its output differs from itself. The verifier names such a file and passes no verdict on it, because nothing can be concluded from a build that does not reproduce.
 
-**Can CI run them?** `consistency-audit` and `changelog-lint` cost a second, and all `consistency-audit` reads from the network is the list of release tags of nextcloud/server, the `version.php` of its master and, for an app with a `package.json`, the Node.js release schedule, which makes them cheap anywhere. `build-verify` installs and builds twice, so it belongs in a job that is allowed to take minutes. `consistency-audit` and `build-verify` are reporting targets, not gates: use `ARGS=--json` for a machine-readable result. `changelog-lint` exits 1 on a `[!]` finding, so its job fails where the App Store would publish the release without its changelog; made a required check, that failure holds the merge back. `php-compat` needs the network for `versioncheck.php` and the images, and runs one image per PHP version; it exits 1 on a `[!]` finding as well, so it fits a job after `make build`.
+**Can CI run them?** `consistency-audit` and `changelog-lint` cost a second, and all `consistency-audit` reads from the network is the list of release tags of nextcloud/server, the `version.php` of its master and, for an app with a `package.json`, the Node.js release schedule, which makes them cheap anywhere. `build-verify` installs and builds twice, so it belongs in a job that is allowed to take minutes. `consistency-audit` and `build-verify` are reporting targets, not gates: use `ARGS=--json` for a machine-readable result, or `JSON=<file>` to get it beside the report from the same run. After a `make build` in the same job, `ARGS=--fresh` tells `build-verify` so, and where that output matches its first build, the second build does not run. `changelog-lint` exits 1 on a `[!]` finding, so its job fails where the App Store would publish the release without its changelog; made a required check, that failure holds the merge back. `php-compat` needs the network for `versioncheck.php` and the images, and runs one image per PHP version; it exits 1 on a `[!]` finding as well, so it fits a job after `make build`.
