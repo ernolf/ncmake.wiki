@@ -52,7 +52,7 @@ CHANGELOG.md CHANGELOG.*.md AUTHORS AUTHORS.md REUSE.toml COPYING COPYING.md LIC
 A kept file takes its REUSE sidecar along: with `CHANGELOG.md.license` next to `CHANGELOG.md`, both are shipped, so the tarball states the license of every file it carries. `CHANGELOG.<code>.md` is a translated changelog, which the App Store reads next to `CHANGELOG.md`; `make changelog-lint` names one whose code the store does not know (see [[Checkout audit]]). `composer/` is the app's autoloader, which the server loads instead of its own fallback for `lib/`; since it requires `vendor/autoload.php`, an app that has `composer/autoload.php` and a `composer.json` gets the composer step even when it requires nothing but `php`. Without a `composer.json` there is nothing to install, and a committed `vendor/` is shipped as it is. A file of the list that your release should not carry is dropped through `.nextcloudignore`, and a file the list does not name, such as `README.md`, is added through `keep_extra` in `ncmake.mk`.
 
 > [!NOTE]
-> A new dev file in your repository can never leak into the tarball, because it is not on the list. A missing runtime directory fails loudly instead of silently shipping a broken app.
+> A new dev file in your repository can never leak into the tarball, because it is not on the list. The other side of that: a directory the code reads at run time and the list does not name is left out just as silently, and the build passes. `make consistency-audit` names such a directory, with the `keep_extra` line that ships it (see [[Checkout audit]]).
 
 ```mermaid
 flowchart LR
