@@ -18,7 +18,7 @@ Four targets on the checkout itself, not on what it ships. `make consistency-aud
 An app states the same fact in several files, and each file is valid on its own. A linter checks one file against a rule and cannot see any of that; the audit holds the files against each other and reports where they disagree:
 
 - the version in `appinfo/info.xml` against the one in `package.json`
-- the PHP floor in `info.xml` against `composer.json`
+- the PHP floor in `info.xml` against `composer.json`. A lower floor in `info.xml` is a `[!]` finding: the server enables the app on a PHP below the composer floor, where the packages resolved for that floor may not run. A lower floor in `composer.json` is a note that names the version to raise it to, since the server does not enable the app below `min-version` and `make build` resolves `vendor/` on that floor or above
 - every PHP extension that `composer.json` or a package in `composer.lock` requires against the `<lib>` entries in `info.xml`, unless every Nextcloud server has it
 - the Node version in `package.json` against `.nvmrc` and against the installed workflows
 
@@ -27,6 +27,7 @@ The second half is what a release needs and a checkout can be missing:
 - the `<repository>` and `<bugs>` links, the only way from a published release back to the project
 - a `<nextcloud>` range that names servers that exist and reaches no further than the [App Store publishing rules](https://docs.nextcloud.com/server/latest/developer_manual/app_publishing_maintenance/publishing.html) allow at the time of the release: the newest released major plus one
 - an app name in `<name>` without Nextcloud in it, which those rules demand as well
+- an `engines.node` that admits a Node line the release can be built on. ncmake picks the build Node from the [Node.js release schedule](https://github.com/nodejs/Release), and the audit picks it the same way. A range that admits only end-of-life lines is a `[!]` finding that names the line the release is built on, the date it reached end of life and the oldest line still maintained. A range that admits no line released so far is one as well, with the first line it admits and its start date, since make then falls back to `node:lts`, which the range does not admit. So is a range that admits no LTS line, with the date the first line it admits enters LTS: a contributor on the current LTS cannot build the app
 - a lockfile, and one rather than two
 - a licence stated the same way everywhere
 - a linter that a script calls while no configuration for it is in the tree
@@ -34,7 +35,7 @@ The second half is what a release needs and a checkout can be missing:
 
 It also names the build file make reads: of `GNUmakefile`, `makefile` and `Makefile`, only the first one present. It warns when that file hides an ncmake stub or copy, so that no ncmake target exists, and points a stub still committed as `Makefile` or `makefile` to `git mv <name> GNUmakefile`.
 
-Each of those is reported once, with the reason it matters, and never as a score. What the checkout does not state is named as not stated instead of being guessed at. The one exception is the oldest Nextcloud major still maintained, which is written into the analyser, and the report names the month that is from. The two values the audit takes from the network are read when it runs: the newest released major, the highest major among the release tags `vX.Y.Z` of nextcloud/server (a beta or rc tag is no release), and the major nextcloud/server develops on master, from its `version.php`. A `<nextcloud max-version>` beyond master names servers nobody has run the app on; one beyond the newest release plus one breaks the publishing rules, which happens while the next major is branched and not yet released. Either is a `[!]` finding. Without the network a list of majors in the analyser stands in for both, and the report says where each value came from.
+Each of those is reported once, with the reason it matters, and never as a score. What the checkout does not state is named as not stated instead of being guessed at. The one exception is the oldest Nextcloud major still maintained, which is written into the analyser, and the report names the month that is from. The values the audit takes from the network are read when it runs: the newest released major, the highest major among the release tags `vX.Y.Z` of nextcloud/server (a beta or rc tag is no release), the major nextcloud/server develops on master, from its `version.php`, and, for an app with a `package.json`, the Node.js release schedule. A `<nextcloud max-version>` beyond master names servers nobody has run the app on; one beyond the newest release plus one breaks the publishing rules, which happens while the next major is branched and not yet released. Either is a `[!]` finding. Without the network a list of majors and a snapshot of the schedule in the analyser stand in, and the report says where each value came from and on which day the schedule was judged.
 
 It reads metadata only: no build, no install, no dependency tree, no bytes. That makes it useful on a fresh clone, and on an app that never heard of ncmake.
 
@@ -54,10 +55,12 @@ An initialized submodule is source like the app's own, so its tracked files are 
 
 The scratch tree is a git repository with the `HEAD` and the tags of the checkout, and git lists exactly the files copied into it, so a build that runs `git ls-files` or `git describe` gets the answers a fresh clone gives. The build output stays out of the tree, so `git describe --dirty` reports it as dirty.
 
+In a container the analyser runs on `lib_node_image` like every other one, so an `engines.node` that admits only Node 14 or 16 cannot keep it from loading. The build steps run on the Node the app declares all the same: the `/usr/local` of `node_image`, where the Node images keep node, npm and corepack, is copied out of a container that is created from that image and never started, mounted read-only, and its `bin` goes first on `PATH` for the build steps alone. An app on an end-of-life Node line is rebuilt like any other, and the runtime line of the report names the Node the build ran on.
+
 The checkout is read and never written to — the build output in it stays where it is, nothing is installed into it, and the scratch tree is removed again.
 
 > [!IMPORTANT]
-> This is the one analyser that installs and builds, so it needs the network and takes minutes rather than a second. Where it runs it needs git and npm: the default node image carries both, a slim one does not.
+> This is the one analyser that installs and builds, so it needs the network and takes minutes rather than a second. Where it runs it needs git and npm: in a container `lib_node_image` brings git and `node_image` the npm, with `RUNTIME=bare` the host brings both.
 
 ## 📜 What changelog-lint checks
 
@@ -187,4 +190,4 @@ The analysers are dependency-free ESM files and share the report core with the [
 
 **A file is named as not reproducible. Is that my bug?** Not necessarily: a build that writes a timestamp or an unstable order into its output differs from itself. The verifier names such a file and passes no verdict on it, because nothing can be concluded from a build that does not reproduce.
 
-**Can CI run them?** `consistency-audit` and `changelog-lint` cost a second, and all `consistency-audit` reads from the network is the list of release tags of nextcloud/server and the `version.php` of its master, which makes them cheap anywhere. `build-verify` installs and builds twice, so it belongs in a job that is allowed to take minutes. `consistency-audit` and `build-verify` are reporting targets, not gates: use `ARGS=--json` for a machine-readable result. `changelog-lint` exits 1 on a `[!]` finding, so its job fails where the App Store would publish the release without its changelog; made a required check, that failure holds the merge back. `php-compat` needs the network for `versioncheck.php` and the images, and runs one image per PHP version; it exits 1 on a `[!]` finding as well, so it fits a job after `make build`.
+**Can CI run them?** `consistency-audit` and `changelog-lint` cost a second, and all `consistency-audit` reads from the network is the list of release tags of nextcloud/server, the `version.php` of its master and, for an app with a `package.json`, the Node.js release schedule, which makes them cheap anywhere. `build-verify` installs and builds twice, so it belongs in a job that is allowed to take minutes. `consistency-audit` and `build-verify` are reporting targets, not gates: use `ARGS=--json` for a machine-readable result. `changelog-lint` exits 1 on a `[!]` finding, so its job fails where the App Store would publish the release without its changelog; made a required check, that failure holds the merge back. `php-compat` needs the network for `versioncheck.php` and the images, and runs one image per PHP version; it exits 1 on a `[!]` finding as well, so it fits a job after `make build`.
