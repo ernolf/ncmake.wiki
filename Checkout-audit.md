@@ -104,6 +104,8 @@ A Nextcloud server states the PHP versions it runs on in its `lib/versioncheck.p
 
 `PHP=all` checks every minor in between as well.
 
+A `<php max-version>` above the ceiling of master runs once more, apart from these, on the PHP ahead of master: in `ghcr.io/ernolf/ncmake-php:<minor>-next`. `NEXT=1` runs `ghcr.io/ernolf/ncmake-php:next`, the newest of those minors, for an app that does not declare it.
+
 Each runs in the build image of that minor, `ghcr.io/ernolf/ncmake-php:<minor>`, which carries the extensions a Nextcloud server offers, and does two things there:
 
 - `composer check-platform-reqs --no-dev`: whether every installed package, and the app's own `composer.json`, accepts this PHP
@@ -122,7 +124,9 @@ The findings:
 - `[i]` no `vendor/` and no `composer.lock`, so composer had nothing to check
 - `[ok]` the PHP versions checked, and how many files parse on them
 
-It reads what is installed, so run it after `make build`: then `vendor/` holds what ships. Without `vendor/`, composer reads `composer.lock`, and only the files of the app are linted. The output of each run stays in `build/php-compat/<minor>`. It exits 1 on a `[!]` finding, so a CI job that runs it after `make build` fails on it. With `RUNTIME=bare` it runs on the PHP of the host, once per minor, and says that it did.
+The run ahead of master prepares the app; it does not show that a server runs it. Its findings carry a `php-next-` id and are named after the exact PHP, for example `8.6.0RC3`, and a `[!]` among them is reported as `[i]`, so they never change the exit code. A `php-next` finding states whether that PHP has a release yet, and `php-max-above-master` says the same, or that the `-next` image could not be run. A `-next` image whose PHP master already allows is reported as `php-next-none` and left out.
+
+It reads what is installed, so run it after `make build`: then `vendor/` holds what ships. Without `vendor/`, composer reads `composer.lock`, and only the files of the app are linted. The output of each run stays in `build/php-compat/<minor>`, that of the run ahead of master in `build/php-compat/next`. It exits 1 on a `[!]` finding, so a CI job that runs it after `make build` fails on it. With `RUNTIME=bare` it runs on the PHP of the host, once per minor, and says that it did; the run ahead of master needs its image, so it is left out, and the output says so.
 
 ## 🎛️ Options
 
@@ -164,6 +168,7 @@ For `php-compat`:
 |---|---|
 | *(none)* | the floor and the ceiling |
 | `PHP=all` | every minor in between too |
+| `NEXT=1` | and the newest PHP ahead of master |
 | `ARGS=‑‑details` | every file behind the findings |
 | `ARGS=‑‑json` | the whole result, findings included, and nothing else |
 | `ARGS=‑‑help` | the analyser's own option list |
@@ -176,6 +181,7 @@ make build-verify ARGS=--json > verify.json
 make build && make build-verify ARGS=--fresh
 make consistency-audit JSON=audit.json
 make build && make php-compat PHP=all
+make build && make php-compat NEXT=1
 ```
 
 Each of the four targets takes `JSON=<file>`, which writes the JSON of `ARGS=--json` to `<file>` as well, from the same run, and the report is printed as without it. The file can lie outside the app; it is replaced once the run is complete, and a run that stops on an error writes none.

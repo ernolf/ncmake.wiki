@@ -12,7 +12,7 @@ Every target at a glance, and what a machine needs to run them.
 | Build | `build`, `dist`, `composer ARGS=...`, `npm ARGS=...`, `psalm [ARGS=...]`, `reuse [FORCE=1]` |
 | Local deploy | `rsync TARGET=...`, `cp TARGET=...` |
 | Bundle analysis (module) | `bundle-report [ARGS=...] [JSON=...]`, `build-audit [ARGS=...] [JSON=...]` |
-| Checkout audit (module) | `consistency-audit [ARGS=...] [JSON=...]`, `build-verify [ARGS=...] [JSON=...]`, `changelog-lint [ARGS=...] [JSON=...]`, `php-compat [PHP=all] [ARGS=...] [JSON=...]` |
+| Checkout audit (module) | `consistency-audit [ARGS=...] [JSON=...]`, `build-verify [ARGS=...] [JSON=...]`, `changelog-lint [ARGS=...] [JSON=...]`, `php-compat [PHP=all] [NEXT=1] [ARGS=...] [JSON=...]` |
 | App Store (module) | `csr`, `register`, `publish`, `sign`, `release`, `list-releases`, `list-releases-full`, `list-for-author`, `delete-release`, `ratings` |
 | Integrity signature (module) | `integrity-enable`, `integrity-sign`, `integrity-check`, `dist-signed` |
 | CI workflows (module) | `workflows-list`, `workflows-install W=...`, `workflows-update` |
@@ -41,7 +41,7 @@ Every analyser target, the two of the bundle analysis included, takes `JSON=<fil
 
 `make image-setup` shows for each container CLI where ncmake keeps its image record: `${XDG_STATE_HOME:-~/.local/state}/ncmake/images.txt` for a rootless store, `/var/lib/ncmake/images.txt` for a store of the whole host. For rootful docker run by a member of the docker group it asks again whether to create `/var/lib/ncmake` through sudo, which an earlier no declined, see [[How ncmake understands your app]].
 
-`make php-containerfile` prints the Containerfile of the PHP build image, with the build arguments `base` and `composer`. ncmake publishes it as `ghcr.io/ernolf/ncmake-php:<minor>` and builds it on the host when that image cannot be pulled or `php_extensions` adds an extension it lacks.
+`make php-containerfile` prints the Containerfile of the PHP build image, with the build arguments `base` and `composer`. ncmake publishes it as `ghcr.io/ernolf/ncmake-php:<minor>` and builds it on the host when that image cannot be pulled or `php_extensions` adds an extension it lacks. For every PHP minor above the ceiling of Nextcloud master, it publishes the same Containerfile as `ghcr.io/ernolf/ncmake-php:<minor>-next`, from the release or, before it, from the newest alpha, beta or RC, and the newest of those minors as `ghcr.io/ernolf/ncmake-php:next`; the label `ncmake.php` names the exact PHP. An extension of `php_extensions` that does not build on that PHP yet is left out of that image, and the label `ncmake.missing` names it. Nothing is built on the host in its place.
 
 `make gh-install` sets up the official GitHub CLI package source and installs `gh`, following the [upstream install guide](https://github.com/cli/cli/blob/trunk/docs/install_linux.md). The package manager is auto-detected (apt, dnf5, dnf4, yum, zypper, pacman, apk, brew, conda); on Debian and Ubuntu the source is written in deb822 format with the signing key ASCII-armored inside the file and verified against the documented fingerprints. The target is idempotent and asks for privileges per step through sudo. `gh` is what `PR=1` needs, see [[Workflows]].
 
