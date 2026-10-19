@@ -100,7 +100,7 @@ A Nextcloud server states the PHP versions it runs on in its `lib/versioncheck.p
 | PHP | What it is |
 |---|---|
 | the floor | the PHP `make build` resolves against: `<php min-version>`, raised to the floor of the newest end-of-life Nextcloud major (see [[How ncmake understands your app]]) |
-| the ceiling | the newest PHP minor that the server of `<nextcloud max-version>` runs on, read from its stable branch, or from master for a major without one; a higher `<php max-version>` raises it |
+| the ceiling | the newest PHP minor that the server of `<nextcloud max-version>` runs on, read from its stable branch, or from master for a major without one; a higher `<php max-version>` raises it, but no further than the ceiling of master |
 
 `PHP=all` checks every minor in between as well.
 
@@ -112,6 +112,7 @@ Each runs in the build image of that minor, `ghcr.io/ernolf/ncmake-php:<minor>`,
 The findings:
 
 - `[!]` a `<php max-version>` below the ceiling: a server on a newer PHP refuses to enable the app
+- `[!]` a `<php max-version>` above the ceiling of master: no server runs that PHP yet, so nobody has checked the app on it, and once a server allows it, it enables the app there. Like a `<nextcloud max-version>` above master in `consistency-audit`, the declaration is the finding, not a run that could not be checked
 - `[!]` a package, or the app, that requires a PHP the check ran on does not meet
 - `[!]` a shipped PHP file that does not parse
 - `[!]` a PHP version that could not be checked, an image that could not be pulled for instance
