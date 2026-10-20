@@ -44,7 +44,7 @@ The Nextcloud templates are worth a special note: they are largely **self-config
 
 ## 🧰 The workflows ncmake ships
 
-The `ncmake` source carries six workflows. Three drive ncmake's own machinery, three are generic lint gates that the Nextcloud templates do not cover:
+The `ncmake` source carries seven workflows. Three drive ncmake's own machinery, four are generic lint gates that the Nextcloud templates do not cover:
 
 | Workflow | What it does | Check to require |
 |---|---|---|
@@ -54,8 +54,9 @@ The `ncmake` source carries six workflows. Three drive ncmake's own machinery, t
 | `lint‑shell.yml` | `shellcheck` over every tracked shell script | `shellcheck` |
 | `lint‑php‑syntax.yml` | `php -l` over every tracked PHP file, on a version matrix | `php-lint-summary` |
 | `lint‑vue‑imports.yml` | refuses an import of the `@nextcloud/vue` package root instead of a per-component entry point | `@nextcloud/vue root imports` |
+| `lint‑web.yml` | ESLint, Stylelint and html-validate over the JavaScript, CSS and HTML of a repository without a `package.json` | `ESLint`, `Stylelint`, `html-validate` |
 
-The three lint gates find their own work with `git ls-files`, so there is nothing to configure and no path to list, and a repository that has nothing of that kind in it passes instead of failing. None of them reads `appinfo/info.xml` or `composer.json`, so they fit a plain repository just as well as a Nextcloud app.
+The four lint gates find their own work with `git ls-files`, so there is nothing to configure and no path to list, and a repository that has nothing of that kind in it passes instead of failing. None of them reads `appinfo/info.xml` or `composer.json`, so they fit a plain repository just as well as a Nextcloud app.
 
 **`lint-shell`** takes `*.sh` and `*.bash` by extension and every other tracked file by shebang, so an extensionless command in `bin/` is linted too, and it runs `shellcheck -x` so a sourced library of functions is followed instead of being reported as an unknown source.
 
@@ -78,6 +79,23 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 ```
 
 The gate matches the specifier in its syntactic context (`from`, `import`, `require(`, `mock(`), so an entry-point path, a commented-out line and a config file that merely names the package in a rule all pass, and `node_modules/` and `vendor/` are skipped. In an app without a frontend it has nothing to check and reports so. What a root import actually costs in delivered bytes is what [[Bundle analysis]] measures.
+
+**`lint-web`** lints the hand-written JavaScript, CSS and HTML of a repository that has no Node project, such as a static site or a few scripts in a tool repository. The Nextcloud templates `lint-eslint` and `lint-stylelint` run `npm ci` and the repository's own lint script, so they need a `package.json`. This workflow brings ESLint, Stylelint and html-validate itself, each at a version pinned in the file, and runs each in a job of its own. A repository that does have a `package.json` lints through its own scripts and passes here with a note, so nothing is linted twice. Minified `*.min.js` and `*.min.css` files and tracked `node_modules/` and `vendor/` trees are skipped.
+
+Without a configuration in the repository each tool uses its recommended set: `@eslint/js` recommended with the browser globals, `stylelint-config-standard` and `html-validate:recommended`. A configuration in the repository root replaces it: `eslint.config.*`, any Stylelint configuration file, `.htmlvalidate.*` or `html-validate.config.*`. The tools are linked into the checkout as `node_modules`, so a configuration that imports `@eslint/js` or `globals` resolves them without a `package.json` of its own. A site whose scripts share globals declares them there:
+
+```js
+// eslint.config.mjs
+import js from '@eslint/js'
+import globals from 'globals'
+
+export default [
+  js.configs.recommended,
+  { languageOptions: { globals: { ...globals.browser, uPlot: 'readonly' } } },
+]
+```
+
+The `.mjs` extension makes the file an ES module whether or not the repository has a `package.json` that says so.
 
 ## 📋 Listing, installing, updating
 
@@ -213,7 +231,7 @@ Like the bootstrap stub, the file carries ncmake's MIT header and is committed v
 
 ## ❓ FAQ
 
-**Which workflows should a typical ncmake app install?** The set the ncmake reference apps use: `release`, `workflow-updater`, `branch-cleanup` and `lint-shell` from the `ncmake` source, plus `reuse`, `lint-php`, `lint-info-xml`, `lint-php-cs`, `psalm-matrix` and `block-unconventional-commits` from the Nextcloud templates. Apps with a frontend add `lint-eslint`, their node workflow and `lint-vue-imports`; apps with PHPUnit tests add a phpunit template. A repository that is not a Nextcloud app takes `lint-php-syntax` in place of `lint-php`.
+**Which workflows should a typical ncmake app install?** The set the ncmake reference apps use: `release`, `workflow-updater`, `branch-cleanup` and `lint-shell` from the `ncmake` source, plus `reuse`, `lint-php`, `lint-info-xml`, `lint-php-cs`, `psalm-matrix` and `block-unconventional-commits` from the Nextcloud templates. Apps with a frontend add `lint-eslint`, their node workflow and `lint-vue-imports`; apps with PHPUnit tests add a phpunit template. A repository that is not a Nextcloud app takes `lint-php-syntax` in place of `lint-php`, and `lint-web` when it carries JavaScript, CSS or HTML without a `package.json`.
 
 **Can I keep hand-written workflows next to the managed ones?** Yes. Files the manager did not install show up as `unmanaged` in the list and are never touched by `workflows-update`.
 
