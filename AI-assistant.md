@@ -32,7 +32,7 @@ The skill file is written against the live Makefile, not against this wiki:
 - the keep model and what `check-build` does
 - the release order, the developer modules, the App Store module, the workflow manager and the updater
 - the four analysers: `bundle-report` and `build-audit` on the bundle, `consistency-audit` and `build-verify` on the checkout, and that none of them writes into the app
-- the workflows ncmake ships, and the three-line contract that adds a workflow source in `ncmake.mk`
+- the workflows ncmake ships, the app's own in `ncmake-workflows/`, and the one line in `ncmake.mk` that adds a workflow source
 - fourteen failure messages with cause and remedy
 
 ## 🔒 What it does not let an assistant do

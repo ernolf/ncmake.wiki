@@ -8,6 +8,8 @@ This guide covers everything about GitHub Actions workflows in an ncmake app: th
 - [The developer module](#-the-developer-module)
 - [Where the workflows come from](#-where-the-workflows-come-from)
 - [The workflows ncmake ships](#-the-workflows-ncmake-ships)
+- [Workflows of your own](#-workflows-of-your-own)
+- [Further sources](#-further-sources)
 - [Listing, installing, updating](#-listing-installing-updating)
 - [Committing and opening a PR: `COMMIT` and `PR`](#-committing-and-opening-a-pr-commit-and-pr)
 - [Keeping them up to date automatically](#-keeping-them-up-to-date-automatically)
@@ -31,20 +33,21 @@ This discovers all modules the ncmake repo ships (`mk/*.mk`), caches them next t
 
 ## 🌍 Where the workflows come from
 
-The manager knows two sources, and looks them up in this order:
+The manager knows three sources, and looks them up in this order:
 
 | Source | Content |
 |---|---|
-| `ncmake` | the [workflows ncmake ships itself](#-the-workflows-ncmake-ships): the release workflow, the updater, the branch cleanup and three generic lint gates |
+| `local` | the folder `ncmake-workflows/` of your app: [workflows of its own](#-workflows-of-your-own), if it has any |
+| `ncmake` | the templates of [ernolf/ncmake-workflows](https://github.com/ernolf/ncmake-workflows), see [below](#-the-workflows-ncmake-ships): the release workflow, the updater, the branch cleanup and four generic lint gates |
 | `nextcloud` | the official [nextcloud/.github workflow templates](https://github.com/nextcloud/.github/tree/master/workflow-templates): lint-php, lint-info-xml, psalm-matrix, phpunit, reuse, block-unconventional-commits and many more |
 
-Discovery is live: the manager lists the sources via the GitHub API at run time, so a workflow added upstream appears in `make workflows-list` immediately — no ncmake update involved. On a name collision the `ncmake` source wins.
+Discovery is live: the manager lists the sources via the GitHub API at run time, so a workflow added upstream appears in `make workflows-list` immediately — no ncmake update involved. On a name collision the first listed source wins: a workflow of your own overrides a template of the same name, and an `ncmake` template a Nextcloud one. A source you [add yourself](#-further-sources) ranks between `local` and `ncmake`.
 
 The Nextcloud templates are worth a special note: they are largely **self-configuring**. `lint-php.yml`, for example, computes its PHP version matrix at CI run time from your `appinfo/info.xml` (via the `nextcloud-version-matrix` action), so the very same file works in every app — the same DRY principle the whole of ncmake is built on. Most templates install without any per-app patching.
 
 ## 🧰 The workflows ncmake ships
 
-The `ncmake` source carries seven workflows. Three drive ncmake's own machinery, four are generic lint gates that the Nextcloud templates do not cover:
+The `ncmake` source carries seven workflows. They live in [ernolf/ncmake-workflows](https://github.com/ernolf/ncmake-workflows), which lints them and keeps their actions current with Dependabot, so a template changes without an ncmake release. Three drive ncmake's own machinery, four are generic lint gates that the Nextcloud templates do not cover:
 
 | Workflow | What it does | Check to require |
 |---|---|---|
@@ -68,9 +71,9 @@ Which PHP versions are checked is resolved at run time, in this order:
 |---|---|---|
 | 1 | the repository variable `PHP_VERSIONS` | `gh variable set PHP_VERSIONS -b "8.2 8.4"` |
 | 2 | a `.php-version` file in the repository | one or more versions in the file |
-| 3 | the template default | `8.2 8.4`, edited in ncmake |
+| 3 | the template default | `8.2 8.4`, edited in ncmake-workflows |
 
-Spaces, commas and semicolons all separate. Keeping the versions out of the file is what keeps the file byte-identical in every repository: the lock hash goes on matching, the status stays `installed`, and a PHP bump is a single edit in ncmake that the updater carries into every app. The matrix being dynamic has one consequence for branch protection: the matrix job names carry the version (`php-lint 8.4`) and change with it, so the check to require is the stable summary job `php-lint-summary`, never a matrix leg.
+Spaces, commas and semicolons all separate. Keeping the versions out of the file is what keeps the file byte-identical in every repository: the lock hash goes on matching, the status stays `installed`, and a PHP bump is a single edit in ncmake-workflows that the updater carries into every app. The matrix being dynamic has one consequence for branch protection: the matrix job names carry the version (`php-lint 8.4`) and change with it, so the check to require is the stable summary job `php-lint-summary`, never a matrix leg.
 
 **`lint-vue-imports`** fails a source file that reaches `@nextcloud/vue` through the package root, because the root pulls the whole library into the module graph and what survives is then a question of tree shaking rather than of what the app asked for. The per-component entry point is the fix:
 
@@ -96,6 +99,52 @@ export default [
 ```
 
 The `.mjs` extension makes the file an ES module whether or not the repository has a `package.json` that says so.
+
+## 🏠 Workflows of your own
+
+A workflow that only your app needs lives in the folder `ncmake-workflows/` of the app, as `<name>.yml`, optionally with `<name>.properties.json` next to it for the description in `make workflows-list`:
+
+```json
+{
+    "name": "Check the fixtures",
+    "description": "Validate the test fixtures against the schema"
+}
+```
+
+`make workflows-install W=<name>` installs it into `.github/workflows/` like any template: placeholders are substituted, runner labels rewritten, the lock records it with the source `local`. The folder is read from the checkout, so it needs no network and no configuration; `wf_local_dir` in `ncmake.mk` names another folder.
+
+The point of the folder is that Dependabot can keep it current without ever touching `.github/workflows/`. With any directory other than `/`, Dependabot reads only the YAML files of that one directory:
+
+```yaml
+# .github/dependabot.yml
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/ncmake-workflows"
+    schedule:
+      interval: weekly
+```
+
+A change there shows as `update available`, and `make workflows-update`, or the [[workflow updater|Workflow updater]], installs it. The managed files in `.github/workflows/` stay as the manager wrote them, so they never turn `modified`. Once such a workflow is generic, it belongs in ernolf/ncmake-workflows.
+
+## ➕ Further sources
+
+Any GitHub repository with the same layout, `workflows/<name>.yml` and optionally `workflows/<name>.properties.json`, is a source in one line of `ncmake.mk`:
+
+```make
+wf_sources += acme/ncmake-workflows
+wf_sources += acme/ci@v2:templates
+```
+
+The form is `owner/repo[@ref][:dir]`; `dir` defaults to `workflows` and `ref` to the default branch of the repository. A source you add ranks after `local` and before `ncmake` and `nextcloud`, in the order you add them. A source runs code in your CI, so the manager reads only the sources you name, never any it finds on its own, and the lock hash shows when an installed file drifts from what was fetched.
+
+For anything not shaped like a GitHub repository, add a name instead and define its two URLs, the listing (GitHub contents API format) and the prefix the files are downloaded from:
+
+```make
+wf_sources += mine
+wf_src_mine_list = https://api.github.com/repos/acme/ci/contents/templates?ref=main
+wf_src_mine_raw  = https://raw.githubusercontent.com/acme/ci/main/templates
+```
 
 ## 📋 Listing, installing, updating
 
@@ -219,7 +268,7 @@ The rewrite is applied before the file is hashed, so it is invisible to the stat
 
 ## 🚢 The ncmake release workflow
 
-`release.yml` — the one workflow the `ncmake` source itself provides — builds the release tarball in CI. It carries no app-specific data: the shipped file set comes entirely from ncmake (keep model + `.nextcloudignore`), so the file is byte-identical across all ncmake apps.
+`release.yml`, one of the templates of the `ncmake` source, builds the release tarball in CI. It carries no app-specific data: the shipped file set comes entirely from ncmake (keep model + `.nextcloudignore`), so the file is byte-identical across all ncmake apps.
 
 The workflow triggers on `release: published` (attaches `<app_id>-<version>.tar.gz` to the release) and on `workflow_dispatch` (produces the same tarball as a downloadable artifact for inspection, without publishing). The whole build is `make build` and then `make dist`; the tarball is located by glob, so nothing in the file names the app.
 
@@ -235,6 +284,6 @@ Like the bootstrap stub, the file carries ncmake's MIT header and is committed v
 
 **Can I keep hand-written workflows next to the managed ones?** Yes. Files the manager did not install show up as `unmanaged` in the list and are never touched by `workflows-update`.
 
-**How do I pin the workflow versions?** The lock file already pins what is installed — nothing changes until you run `workflows-update` or `workflows-install`. The `ncmake` source additionally follows `NCMAKE_REF`, so a tag there pins the release workflow's origin too.
+**How do I pin the workflow versions?** The lock file already pins what is installed — nothing changes until you run `workflows-update` or `workflows-install`. The `ncmake` source reads `main` of ernolf/ncmake-workflows; `NCMAKE_WORKFLOWS_REF=<ref>` reads another branch or a tag instead, and `@<ref>` does the same for a source of your own.
 
-**What about private repos or API rate limits?** The listing uses the anonymous GitHub API (60 requests per hour per IP), which is plenty for the occasional list/install. The downloads themselves come from raw.githubusercontent.com and are not rate-limited in that way.
+**What about private repos or API rate limits?** The listing costs one GitHub API call per remote source; anonymous, that is 60 requests per hour per IP, which is plenty for the occasional list/install. Where the environment offers `GITHUB_TOKEN` or `GH_TOKEN`, the manager sends it and the limit is 5000. The downloads themselves come from raw.githubusercontent.com and are not rate-limited in that way.
