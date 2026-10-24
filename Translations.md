@@ -1,13 +1,15 @@
 # 🌐 Translations
 
-Nextcloud apps get their translations from Transifex through the Nextcloud translation bot, which pushes them into the repository. Joining that sync is a checklist, the [translation request](https://github.com/nextcloud/docker-ci/issues/new?template=---request-translations.md) at nextcloud/docker-ci, and most of what it asks the repository to carry follows from what ncmake reads anyway: the app id from `appinfo/info.xml`, the build outputs from `.gitignore`. Two targets in the translations module cover the repository side. Transifex itself is not touched: no API call and no token, the sync stays with the bot.
+Nextcloud apps get their translations from Transifex through the Nextcloud translation bot, which pushes them into the repository. Joining that sync is a checklist, the [translation request](https://github.com/nextcloud/docker-ci/issues/new?template=---request-translations.md) at nextcloud/docker-ci, and most of what it asks the repository to carry follows from what ncmake reads anyway: the app id from `appinfo/info.xml`, the build outputs from `.gitignore`. Three targets in the translations module cover the repository side and the source strings. Transifex itself is not touched: no API call and no token, the sync stays with the bot.
 
 > [!TIP]
-> **TL;DR:** `make dev-init` once per machine, then `make l10n-init PR=1` writes `l10n/.gitkeep`, `.l10nignore` and `.tx/config`, covers them in `REUSE.toml` and opens the pull request. Once it is merged, `make l10n-check` validates the setup the way the Nextcloud check of the request does, on every branch the bot syncs. Then invite the bot and open the request, as `l10n-init` prints.
+> **TL;DR:** `make dev-init` once per machine, then `make l10n-init PR=1` writes `l10n/.gitkeep`, `.l10nignore` and `.tx/config`, covers them in `REUSE.toml` and opens the pull request. Once it is merged, `make l10n-check` validates the setup the way the Nextcloud check of the request does, on every branch the bot syncs. Then invite the bot and open the request, as `l10n-init` prints. Before that, `make l10n-lint` finds the source strings the translation team would reject, and `l10n-lint FIX=1` rewrites the ones that have a fix.
 
 - [What l10n-init writes](#-what-l10n-init-writes)
 - [The steps outside the repository](#-the-steps-outside-the-repository)
 - [What l10n-check checks](#-what-l10n-check-checks)
+- [What l10n-lint finds](#-what-l10n-lint-finds)
+- [The rule file](#-the-rule-file)
 - [Maintenance lines](#-maintenance-lines)
 - [FAQ](#-faq)
 
@@ -53,6 +55,93 @@ On top of the script it reports what makes a sync fail or extract the wrong stri
 
 Findings are marked `[!]` for what is worth fixing and `[i]` for what is worth knowing. A `[!]` or a failed validation makes the target exit non-zero, once every branch is checked. It writes nothing into the checkout and needs podman or docker; `RUNTIME=bare` stops with an error, since the validation runs in the image.
 
+## 🧹 What l10n-lint finds
+
+Before the first sync, the Nextcloud translation team reviews the English source strings and locks the resource on Transifex until the ones it rejects are fixed. Much of what it rejects is mechanical: a typographic apostrophe, three dots instead of the ellipsis, a contraction, a number without the plural form. `make l10n-lint` finds those before the review does.
+
+- **The strings** are the ones the sync sends. The translation tool writes its template in the image the bot runs in, for a copy of the working tree with the tracked and untracked files as git lists them, so a string counts before it is committed.
+- **Each finding** names the string, the rules it breaks with their reason, the fix where a rule has one, and the file and line. The template points the strings of a `.vue` file and of `info.xml` at placeholder files, so `l10n-lint` locates every string in the sources itself: as the literal argument of a `t()` or `n()` call, or as the text of an element of `appinfo/info.xml`. A string it cannot locate is reported all the same, with that note.
+- **`FIX=1`** rewrites every string that has a fix, in the sources, and keeps the line breaks and escapes of the literal. `l10n/*.json` stays as it is: it comes from Transifex, and a changed source string is a new string there anyway. What has no automatic fix, a leading space or a missing plural form, stays a finding.
+
+`[!]` marks a `must` rule, which the review rejects, and makes the target exit 1. `[i]` marks a `should` rule, a style call. Without `FIX=1` it writes nothing into the checkout; the copy stays under `build/cache/l10n-lint/`. It needs podman or docker.
+
+| Option | Effect |
+|---|---|
+| `FIX=1` | rewrite every string that has a fix, in the sources |
+| `L10N_RULES=<file>` | a rule file of one's own instead of the shipped one |
+| `JSON=<file>` | write the result as JSON to `<file>` as well |
+| `ARGS=--self-test` | only test the rule file against its examples |
+
+## 📜 The rule file
+
+The rules are not code. [`lib/l10n-rules.json`](https://github.com/ernolf/ncmake/blob/main/lib/l10n-rules.json) holds every rule as one entry, and the analyser `lib/l10n-lint.mjs` reads it and carries no rule of its own. The file comes with the analyser through the per-machine cache, so a rule merged in ncmake reaches every app with the next refresh.
+
+Today it holds R1 to R9, the [Dos and Don'ts](https://docs.nextcloud.com/server/latest/developer_manual/basics/translations.html#dos-and-don-ts) and [Correct plurals](https://docs.nextcloud.com/server/latest/developer_manual/basics/translations.html#correct-plurals) of the developer manual:
+
+| Rule | Finds | Fix |
+|---|---|---|
+| R1 | `’` or `´` as an apostrophe inside a word | `'` |
+| R2 | three dots | `…` with a non-breaking space (U+00A0) before it |
+| R3 | a plain space before `…` | the non-breaking space |
+| R4 | `Don't`, `Won't` | `Do not`, `Will not` |
+| R5 | `Can not` | `Cannot` |
+| R6 | `id`, `ids`, but not the placeholder `{id}` | `ID`, `IDs` |
+| R7 | a leading or trailing space, mostly a concatenated string | none, one string with placeholders |
+| R8 | a varying number in `t()`: `%d`, `%n`, `{count}`, `{seconds}` and the like | none, `n()` with `%n` |
+| R9 | `n()` without `%n` in either form | none, `%n` or `t()` |
+
+### One rule
+
+```json
+{
+  "id": "R5",
+  "weight": "must",
+  "source": "guidelines",
+  "note": "Cannot is one word",
+  "match": "\\b([Cc])an not\\b",
+  "replace": "$1annot",
+  "examples": [
+    { "bad": "Can not save", "good": "Cannot save" },
+    { "bad": "It can not be saved", "good": "It cannot be saved" }
+  ],
+  "ok": ["Cannot save"]
+}
+```
+
+| Key | | Meaning |
+|---|---|---|
+| `id` | required | `R` and a number; a number is never reused |
+| `weight` | required | `must`: the review rejects it, `[!]`, exit 1; `should`: a style call, `[i]` |
+| `source` | required | a key of `sources` at the top of the file, today `guidelines` and `plurals`; a new source is one more line there |
+| `note` | required | the reason, printed with every finding |
+| `match` | one of three | a regular expression (JavaScript, with the `u` flag) that finds the mistake |
+| `replace` | with `match` | the replacement, `$1` for a group; without it the rule only reports |
+| `patterns` | one of three | a list of `{ "match", "replace" }` for one rule with several spellings, as in R4 |
+| `require` | one of three | a regular expression the string has to contain; it is found when no form of the string does, as `%n` in R9 |
+| `calls` | optional | `["t"]` or `["n"]`: only strings of `t()`, or only plurals of `n()`; without it both |
+| `examples` | required | at least one `{ "bad", "good" }`; `good` is required when the rule has a replacement |
+| `ok` | optional | strings the rule has to leave alone, for the edge cases |
+
+In JSON every backslash of a regular expression is doubled, `\b` is written `"\\b"`, and a non-breaking space is `"\u00a0"`. The rules run in the order of the file, each on what the fixes before it left: R2 turns `Loading...` into `Loading …` with the non-breaking space, so R3 never sees a plain space there.
+
+### The examples are tests
+
+The file is checked whole before a rule judges an app. An unknown key, a duplicate id or a pattern that does not compile stops the run with the place in the file. Then every rule is held against its own examples:
+
+- every `bad` string is found,
+- with a replacement, the fix of `bad` gives exactly `good`,
+- neither `good` nor any `ok` string is found.
+
+One failing example stops the run and is named. The Smoke workflow of ncmake runs the same self-test on every pull request.
+
+### Adding a rule
+
+More rules come from the review practice of the translation team. They are collected in [ncmake#257](https://github.com/ernolf/ncmake/issues/257), and comments with proposals or corrections are welcome there, one line per rule is enough. A rule can also go straight in as a pull request against `lib/l10n-rules.json`: the entry at the end with the next free number and its examples, checked in an ncmake checkout with Node 18 or newer:
+
+```sh
+node lib/l10n-lint.mjs --self-test
+```
+
 ## 🌿 Maintenance lines
 
 The bot syncs a release line named after the app version, `stable0.7` for example, only when `.tx/backport` on `main` lists it, and that list then replaces the server's branch names. `make stable-branch` offers the pull request that adds the new branch ([[Releasing]] has the details). Once it is merged, `make l10n-check` checks the new line with the others, and the ruleset bypass for the bot has to cover the new branch as well.
@@ -64,5 +153,7 @@ The bot syncs a release line named after the app version, `stable0.7` for exampl
 **Can I edit the files after `l10n-init`?** Yes. They are ordinary committed files, and `l10n-init` never overwrites one. `l10n-check` holds an edited file against the same rules.
 
 **My app commits its built `js/`. Does it still go into `.l10nignore`?** Yes. The extraction reads every file it is not told to skip, the bundle included. That is why `js/` counts whether it is git-ignored or committed.
+
+**Can I use rules of my own?** Yes: `make l10n-lint L10N_RULES=<file>` reads that file instead of the shipped one, under the same checks. A rule that would help every app is better proposed in [ncmake#257](https://github.com/ernolf/ncmake/issues/257).
 
 **Why does `l10n-check` pull an image?** The validation runs the translation tool and gettext in the versions the bot uses. The image is pulled and removed like every other ncmake image, see [[How ncmake understands your app]].

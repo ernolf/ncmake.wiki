@@ -21,7 +21,7 @@ Everything is derived from the app itself, so there is nothing to configure for 
 - **[[Checkout audit]]** — `make consistency-audit`: whether the metadata agrees with itself; `make build-verify`: whether the committed build output comes from the source
 - **[[Releasing]]** — `make version`, `make changelog`, `make tag`
 - **[[Integrity signature]]** — `appinfo/signature.json` for the server's integrity check, signed at tag time and verified in the runner, without the key ever reaching CI
-- **[[Translations]]** — `make l10n-init`: the repository side of the Nextcloud Transifex sync; `make l10n-check`: whether it passes the Nextcloud check on every synced branch
+- **[[Translations]]** — `make l10n-init`: the repository side of the Nextcloud Transifex sync; `make l10n-check`: whether it passes the Nextcloud check on every synced branch; `make l10n-lint`: whether the source strings pass the review of the translation team
 - **[[Per-app tuning]]** — `.nextcloudignore`, `ncmake.mk`, the full variable table
 - **[[Target reference]]** — every target and the requirements
 - **[[AI assistant]]** — the skill file that teaches an AI assistant how ncmake works

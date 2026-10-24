@@ -15,7 +15,7 @@ Every target at a glance, and what a machine needs to run them.
 | Checkout audit (module) | `consistency-audit [ARGS=...] [JSON=...]`, `build-verify [ARGS=...] [JSON=...]`, `changelog-lint [ARGS=...] [JSON=...]`, `php-compat [PHP=all] [NEXT=1] [ARGS=...] [JSON=...]` |
 | App Store (module) | `csr`, `register`, `publish`, `sign`, `release`, `list-releases`, `list-releases-full`, `list-for-author`, `delete-release`, `ratings` |
 | Integrity signature (module) | `integrity-enable`, `integrity-sign`, `integrity-check`, `dist-signed` |
-| Translations (module) | `l10n-init [COMMIT=1\|PR=1]`, `l10n-check` |
+| Translations (module) | `l10n-init [COMMIT=1\|PR=1]`, `l10n-check`, `l10n-lint [FIX=1]` |
 | CI workflows (module) | `workflows-list`, `workflows-install W=...`, `workflows-update` |
 | GitHub CLI (module) | `gh-install` |
 | Utility | `clean`, `dist-clean`, `image-clean [OWN=1] [OLD=1] [DRY=1]`, `cache-clean [ALL=1] [DRY=1]`, `image-setup`, `php-containerfile`, `self-update`, `skill-install`, `dev-init`, `dev-clean`, `help`, `help-<target>` |
@@ -30,7 +30,7 @@ Targets marked `[m]` in the help are maintainer-only: they need repository write
 
 `make consistency-audit` holds the statements the metadata makes against each other and names what a release still needs; it reads metadata only, no build, and from the network only the newest released major of nextcloud/server, the major on its master and, for an app with a `package.json`, the Node.js release schedule. `make build-verify` copies the tracked files into a scratch tree outside the app, installs and builds them twice and compares the result against the build output the checkout carries, so it is the one analyser that needs the network and takes minutes. `make changelog-lint` reads `CHANGELOG.md` and `CHANGELOG.<code>.md` as the App Store does and exits 1 when the store would publish this release without its changelog; `make tag` runs it before its confirmation. `make php-compat` runs the checkout on the PHP floor and on the newest PHP its highest declared server runs on, in the build image of each, and reports a package that refuses one of them, a file that does not parse, a `<php max-version>` below that ceiling and one above the ceiling of Nextcloud master; it exits 1 on such a finding. Details: [[Checkout audit]].
 
-`make l10n-init` writes what the repository needs for the Nextcloud Transifex sync, `l10n/.gitkeep`, `.l10nignore` and `.tx/config` with the app id, and covers them in `REUSE.toml`. `make l10n-check` validates that setup on every branch the translation bot syncs, in the image the bot runs in, and exits 1 on a finding. Details: [[Translations]].
+`make l10n-init` writes what the repository needs for the Nextcloud Transifex sync, `l10n/.gitkeep`, `.l10nignore` and `.tx/config` with the app id, and covers them in `REUSE.toml`. `make l10n-check` validates that setup on every branch the translation bot syncs, in the image the bot runs in, and exits 1 on a finding. `make l10n-lint` holds the source strings against the rules of the translation team in `lib/l10n-rules.json`, and `FIX=1` rewrites what has a fix. Details: [[Translations]].
 
 All four analysers run in the throwaway Node container and are mounted in from the ncmake cache, so the host needs no Node toolchain and nothing is written into the app.
 
