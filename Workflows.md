@@ -38,7 +38,7 @@ The manager knows three sources, and looks them up in this order:
 | Source | Content |
 |---|---|
 | `local` | the folder `.ncmake/workflows/` of your app: [workflows of its own](#-workflows-of-your-own), if it has any |
-| `ncmake` | the templates of [ernolf/ncmake-workflows](https://github.com/ernolf/ncmake-workflows), see [below](#-the-workflows-ncmake-ships): the release workflow, the updater, the branch cleanup and eight generic lint gates |
+| `ncmake` | the templates of [ernolf/ncmake-workflows](https://github.com/ernolf/ncmake-workflows), see [below](#-the-workflows-ncmake-ships): the release workflow, the updater, the backport command, the branch cleanup and eight generic lint gates |
 | `nextcloud` | the official [nextcloud/.github workflow templates](https://github.com/nextcloud/.github/tree/master/workflow-templates): lint-php, lint-info-xml, psalm-matrix, phpunit, reuse, block-unconventional-commits and many more |
 
 Discovery is live: the manager lists the sources via the GitHub API at run time, so a workflow added upstream appears in `make workflows-list` immediately — no ncmake update involved. On a name collision the first listed source wins: a workflow of your own overrides a template of the same name, and an `ncmake` template a Nextcloud one. A source you [add yourself](#-further-sources) ranks between `local` and `ncmake`.
@@ -47,12 +47,13 @@ The Nextcloud templates are worth a special note: they are largely **self-config
 
 ## 🧰 The workflows ncmake ships
 
-The `ncmake` source carries eleven workflows. They live in [ernolf/ncmake-workflows](https://github.com/ernolf/ncmake-workflows), which lints them and keeps their actions current with Dependabot, so a template changes without an ncmake release. Three drive ncmake's own machinery, eight are generic lint gates that the Nextcloud templates do not cover:
+The `ncmake` source carries twelve workflows. They live in [ernolf/ncmake-workflows](https://github.com/ernolf/ncmake-workflows), which lints them and keeps their actions current with Dependabot, so a template changes without an ncmake release. Four drive ncmake's own machinery, eight are generic lint gates that the Nextcloud templates do not cover:
 
 | Workflow | What it does | Check to require |
 |---|---|---|
 | `release.yml` | builds the release tarball and attaches it to the release, see [below](#-the-ncmake-release-workflow) | — |
 | `workflow‑updater.yml` | opens the pull request that keeps the managed workflows current, see [[Workflow updater]] | — |
+| `backport.yml` | opens a backport pull request against a maintenance line on a `/backport to <branch>` comment, see [[Backport]] | — |
 | `branch‑cleanup.yml` | deletes the head branch after its pull request is merged, see [[Deleting merged branches]] | — |
 | `lint‑shell.yml` | `shellcheck` over every tracked shell script | `shellcheck` |
 | `lint‑php‑syntax.yml` | `php -l` over every tracked PHP file, on a version matrix | `php-lint-summary` |
