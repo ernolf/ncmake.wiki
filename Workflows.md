@@ -37,8 +37,8 @@ The manager knows three sources, and looks them up in this order:
 
 | Source | Content |
 |---|---|
-| `local` | the folder `ncmake-workflows/` of your app: [workflows of its own](#-workflows-of-your-own), if it has any |
-| `ncmake` | the templates of [ernolf/ncmake-workflows](https://github.com/ernolf/ncmake-workflows), see [below](#-the-workflows-ncmake-ships): the release workflow, the updater, the branch cleanup and four generic lint gates |
+| `local` | the folder `.ncmake/workflows/` of your app: [workflows of its own](#-workflows-of-your-own), if it has any |
+| `ncmake` | the templates of [ernolf/ncmake-workflows](https://github.com/ernolf/ncmake-workflows), see [below](#-the-workflows-ncmake-ships): the release workflow, the updater, the branch cleanup and seven generic lint gates |
 | `nextcloud` | the official [nextcloud/.github workflow templates](https://github.com/nextcloud/.github/tree/master/workflow-templates): lint-php, lint-info-xml, psalm-matrix, phpunit, reuse, block-unconventional-commits and many more |
 
 Discovery is live: the manager lists the sources via the GitHub API at run time, so a workflow added upstream appears in `make workflows-list` immediately — no ncmake update involved. On a name collision the first listed source wins: a workflow of your own overrides a template of the same name, and an `ncmake` template a Nextcloud one. A source you [add yourself](#-further-sources) ranks between `local` and `ncmake`.
@@ -47,7 +47,7 @@ The Nextcloud templates are worth a special note: they are largely **self-config
 
 ## 🧰 The workflows ncmake ships
 
-The `ncmake` source carries seven workflows. They live in [ernolf/ncmake-workflows](https://github.com/ernolf/ncmake-workflows), which lints them and keeps their actions current with Dependabot, so a template changes without an ncmake release. Three drive ncmake's own machinery, four are generic lint gates that the Nextcloud templates do not cover:
+The `ncmake` source carries ten workflows. They live in [ernolf/ncmake-workflows](https://github.com/ernolf/ncmake-workflows), which lints them and keeps their actions current with Dependabot, so a template changes without an ncmake release. Three drive ncmake's own machinery, seven are generic lint gates that the Nextcloud templates do not cover:
 
 | Workflow | What it does | Check to require |
 |---|---|---|
@@ -58,8 +58,11 @@ The `ncmake` source carries seven workflows. They live in [ernolf/ncmake-workflo
 | `lint‑php‑syntax.yml` | `php -l` over every tracked PHP file, on a version matrix | `php-lint-summary` |
 | `lint‑vue‑imports.yml` | refuses an import of the `@nextcloud/vue` package root instead of a per-component entry point | `@nextcloud/vue root imports` |
 | `lint‑web.yml` | ESLint, Stylelint and html-validate over the JavaScript, CSS and HTML of a repository without a `package.json` | `ESLint`, `Stylelint`, `html-validate` |
+| `lint‑yaml.yml` | `yamllint` over every tracked YAML file | `yamllint` |
+| `lint‑actions.yml` | `actionlint` over every tracked GitHub Actions workflow | `actionlint` |
+| `lint‑markdown.yml` | `markdownlint-cli2` over every tracked Markdown file | `markdownlint` |
 
-The four lint gates find their own work with `git ls-files`, so there is nothing to configure and no path to list, and a repository that has nothing of that kind in it passes instead of failing. None of them reads `appinfo/info.xml` or `composer.json`, so they fit a plain repository just as well as a Nextcloud app.
+The lint gates find their own work with `git ls-files`, so there is nothing to configure and no path to list, and a repository that has nothing of that kind in it passes instead of failing. None of them reads `appinfo/info.xml` or `composer.json`, so they fit a plain repository just as well as a Nextcloud app.
 
 **`lint-shell`** takes `*.sh` and `*.bash` by extension and every other tracked file by shebang, so an extensionless command in `bin/` is linted too, and it runs `shellcheck -x` so a sourced library of functions is followed instead of being reported as an unknown source.
 
@@ -100,9 +103,15 @@ export default [
 
 The `.mjs` extension makes the file an ES module whether or not the repository has a `package.json` that says so.
 
+**`lint-yaml`**, **`lint-actions`** and **`lint-markdown`** each take the repository's own configuration when it has one in the root and otherwise a default set made for GitHub repositories.
+
+- `lint-yaml` reads `.yamllint`, `.yamllint.yaml` or `.yamllint.yml`. Its default is yamllint's own set, except that the `on:` key of a workflow is not a truthy value, long lines are allowed and the `---` document marker is optional.
+- `lint-actions` lints every YAML file in `.github/workflows/`, in [`.ncmake/workflows/`](#-workflows-of-your-own) and next to a `<name>.properties.json`, which is the layout of a workflow source such as ernolf/ncmake-workflows: a template is checked in the repository it is written in. actionlint runs shellcheck over the `run:` scripts and reads `.github/actionlint.yaml` when the repository has one.
+- `lint-markdown` reads a `.markdownlint-cli2.*` or `.markdownlint.*` file. Its default is markdownlint's rule set without the rules GitHub Markdown breaks on purpose: unwrapped prose (MD013), embedded HTML such as badges and sized images (MD033), a license comment before the first heading (MD041), consecutive alerts (MD028), heading anchors with emoji (MD051) and tables without padded pipes (MD060). Tracked `node_modules/` and `vendor/` trees are skipped.
+
 ## 🏠 Workflows of your own
 
-A workflow that only your app needs lives in the folder `ncmake-workflows/` of the app, as `<name>.yml`, optionally with `<name>.properties.json` next to it for the description in `make workflows-list`:
+A workflow that only your app needs lives in the folder `.ncmake/workflows/` of the app, as `<name>.yml`, optionally with `<name>.properties.json` next to it for the description in `make workflows-list`:
 
 ```json
 {
@@ -120,7 +129,7 @@ The point of the folder is that Dependabot can keep it current without ever touc
 version: 2
 updates:
   - package-ecosystem: github-actions
-    directory: "/ncmake-workflows"
+    directory: "/.ncmake/workflows"
     schedule:
       interval: weekly
 ```
