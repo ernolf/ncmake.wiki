@@ -12,6 +12,7 @@
 - [[Checkout audit]]
 - [[Releasing]]
 - [[Integrity signature]]
+- [[Translations]]
 - [[Per-app tuning]]
 - [[Target reference]]
 - [[AI assistant]]

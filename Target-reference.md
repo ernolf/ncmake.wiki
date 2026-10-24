@@ -15,11 +15,12 @@ Every target at a glance, and what a machine needs to run them.
 | Checkout audit (module) | `consistency-audit [ARGS=...] [JSON=...]`, `build-verify [ARGS=...] [JSON=...]`, `changelog-lint [ARGS=...] [JSON=...]`, `php-compat [PHP=all] [NEXT=1] [ARGS=...] [JSON=...]` |
 | App Store (module) | `csr`, `register`, `publish`, `sign`, `release`, `list-releases`, `list-releases-full`, `list-for-author`, `delete-release`, `ratings` |
 | Integrity signature (module) | `integrity-enable`, `integrity-sign`, `integrity-check`, `dist-signed` |
+| Translations (module) | `l10n-init [COMMIT=1\|PR=1]`, `l10n-check` |
 | CI workflows (module) | `workflows-list`, `workflows-install W=...`, `workflows-update` |
 | GitHub CLI (module) | `gh-install` |
 | Utility | `clean`, `dist-clean`, `image-clean [OWN=1] [OLD=1] [DRY=1]`, `cache-clean [ALL=1] [DRY=1]`, `image-setup`, `php-containerfile`, `self-update`, `skill-install`, `dev-init`, `dev-clean`, `help`, `help-<target>` |
 
-Targets marked `[m]` in the help are maintainer-only: they need repository write access and/or the App Store signing key. Everything else works for anyone who clones the app. The areas marked *(module)* come from the developer modules (`make dev-init`, see [[Workflows]], [[App Store]], [[Bundle analysis]], [[Checkout audit]] and [[Integrity signature]]); without the modules those targets simply do not exist — which keeps the help of a plain checkout down to build, deploy and utility.
+Targets marked `[m]` in the help are maintainer-only: they need repository write access and/or the App Store signing key. Everything else works for anyone who clones the app. The areas marked *(module)* come from the developer modules (`make dev-init`, see [[Workflows]], [[App Store]], [[Bundle analysis]], [[Checkout audit]], [[Integrity signature]] and [[Translations]]); without the modules those targets simply do not exist — which keeps the help of a plain checkout down to build, deploy and utility.
 
 `make psalm` runs `composer psalm` on the current composer image; install the dev tools once with `make composer ARGS=install` beforehand. `ARGS` is forwarded past composer's own options (`composer psalm -- ...`), so `make psalm ARGS="--show-info=true"` reaches psalm. Details on [[Building and packaging]].
 
@@ -28,6 +29,8 @@ Targets marked `[m]` in the help are maintainer-only: they need repository write
 `make bundle-report` reports what a browser downloads when a page of this app opens, and which packages those bytes are made of. It reads the build output and nothing else, so `make build` comes first. `make build-audit` reads the half that never ships — bundler config, `package.json`, `src/` — and prices what it finds there in the bytes the build delivers. Options, output and findings: [[Bundle analysis]].
 
 `make consistency-audit` holds the statements the metadata makes against each other and names what a release still needs; it reads metadata only, no build, and from the network only the newest released major of nextcloud/server, the major on its master and, for an app with a `package.json`, the Node.js release schedule. `make build-verify` copies the tracked files into a scratch tree outside the app, installs and builds them twice and compares the result against the build output the checkout carries, so it is the one analyser that needs the network and takes minutes. `make changelog-lint` reads `CHANGELOG.md` and `CHANGELOG.<code>.md` as the App Store does and exits 1 when the store would publish this release without its changelog; `make tag` runs it before its confirmation. `make php-compat` runs the checkout on the PHP floor and on the newest PHP its highest declared server runs on, in the build image of each, and reports a package that refuses one of them, a file that does not parse, a `<php max-version>` below that ceiling and one above the ceiling of Nextcloud master; it exits 1 on such a finding. Details: [[Checkout audit]].
+
+`make l10n-init` writes what the repository needs for the Nextcloud Transifex sync, `l10n/.gitkeep`, `.l10nignore` and `.tx/config` with the app id, and covers them in `REUSE.toml`. `make l10n-check` validates that setup on every branch the translation bot syncs, in the image the bot runs in, and exits 1 on a finding. Details: [[Translations]].
 
 All four analysers run in the throwaway Node container and are mounted in from the ncmake cache, so the host needs no Node toolchain and nothing is written into the app.
 

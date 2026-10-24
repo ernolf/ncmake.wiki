@@ -41,7 +41,7 @@ make build && make cp    TARGET=<container>:/var/www/html/custom_apps OCC=1   # 
 
 ## 5. Fetch the developer modules
 
-The audit, workflow, App Store and integrity targets are developer modules, fetched once per machine:
+The audit, workflow, App Store, integrity and translation targets are developer modules, fetched once per machine:
 
 ```sh
 make dev-init
