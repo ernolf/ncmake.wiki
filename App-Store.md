@@ -124,4 +124,6 @@ The read-only targets cache `apps.json` with ETag revalidation under `build/cach
 
 **The App Store rejected the signature (HTTP 400) — what now?** Almost always a mismatch between the URL's content and the signature: the asset was re-uploaded after signing, or the URL redirects somewhere unexpected. Re-run `make publish` so download and signature happen in one go; if it persists, check that the certificate in the store (`make register`) matches your key.
 
+**The App Store still shows old screenshots, what now?** A screenshot URL on a branch is fetched once and cached for good. Pin it to the release tag and let `make version` move it, see [[App Store screenshots]].
+
 **Where do the maintainer release targets live?** `version`, `changelog` and `tag` are core targets — they need repository rights, not the App Store key. Everything that touches the store or the signing key is in this module.

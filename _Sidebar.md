@@ -27,6 +27,7 @@
 **App Store**
 
 - [[App Store]]
+- [[App Store screenshots]]
 
 **For app users**
 
