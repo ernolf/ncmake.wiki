@@ -113,6 +113,8 @@ The `.mjs` extension makes the file an ES module whether or not the repository h
 
 **`lint-containerfiles`** picks a file by its name: `Containerfile` or `Dockerfile`, alone or with a suffix or prefix such as `Dockerfile.dev` or `app.Containerfile`. hadolint runs shellcheck on every `RUN` and reads the repository's `.hadolint.yaml` or `.hadolint.yml` when there is one. The hadolint image is pinned by digest, so every run lints with the same version.
 
+**`lint-actions-security`** runs `make lint-actions-security` of the [[Lint]] module, the target you run on your own machine, so both give the same result: zizmor offline over the workflows `lint-actions` lints and every tracked `action.yml`, with the repository's `.github/zizmor.yml` or `zizmor.yml` when there is one. Findings of medium and high severity fail the job, and the report goes to the job summary. The job fetches the ncmake bootstrap into the runner's temp directory, so a repository needs none of its own. The repository variable `ZIZMOR_CODE_SCANNING` set to `true` adds a job that uploads the findings to code scanning; only that job holds `security-events: write`.
+
 ## 🏠 Workflows of your own
 
 A workflow that only your app needs lives in the folder `.ncmake/workflows/` of the app, as `<name>.yml`, optionally with `<name>.properties.json` next to it for the description in `make workflows-list`:

@@ -1,6 +1,6 @@
 # 🛡️ Lint
 
-The lint workflows of [ncmake-workflows](https://github.com/ernolf/ncmake-workflows) as make targets. Each target collects the same files, runs the same tool in the same version and fails where its workflow fails, so a finding shows on your machine before it shows in a public CI log. `make lint-actions-security` asks whether a workflow of the repository can be attacked; `make lint` runs every lint target.
+The lint workflows of [ncmake-workflows](https://github.com/ernolf/ncmake-workflows) as make targets. Each target collects the same files, runs the same tool in the same version and fails where its workflow fails, so a finding shows on your machine before it shows in a public CI log. `make lint-actions-security` asks whether a workflow of the repository can be attacked; `make lint` runs every lint target. The lint-actions-security workflow runs that very target on the runner.
 
 > [!TIP]
 > **TL;DR** — `make dev-init` once per machine, then `make lint-actions-security` (seconds; the first run fetches zizmor once). Findings of medium and high severity are `[!]` and exit 1. `ARGS=--details` adds the files it checked, `ARGS=--json` the machine-readable form, `SARIF=<file>` the form GitHub code scanning reads, `make help-lint-actions-security` the full option list.
