@@ -64,7 +64,7 @@ Personal repositories cannot share an organization secret, so add both to every 
 
 ## ⚙️ How the workflow uses it
 
-`workflow-updater.yml` mints a token from the two secrets with [`actions/create-github-app-token`](https://github.com/actions/create-github-app-token), then hands it to the pull-request step with `sign-commits: true` and `signoff: true`. The token pushes the workflow changes; the commit is signed by the app's bot (so it is **Verified**) and carries a matching `Signed-off-by` (so **DCO** passes). One hour later the token expires on its own.
+`workflow-updater.yml` mints a token from the two secrets with [`actions/create-github-app-token`](https://github.com/actions/create-github-app-token), then hands it to the pull-request step with `sign-commits: true` and `signoff: true`. The token pushes the workflow changes; the commit is signed by the app's bot (so it is **Verified**) and carries a matching `Signed-off-by` (so **DCO** passes). The token carries only the permissions its job uses, not every permission of the app: Contents, Pull requests and Workflows for the update job and for the [[backport|Backport]], Contents alone for the job that deletes the merged update branch, and Metadata read for each. One hour later the token expires on its own.
 
 ## 🔒 The private key: safety
 

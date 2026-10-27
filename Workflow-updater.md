@@ -51,7 +51,7 @@ The manual trigger only appears once the workflow is on your default branch. Tha
 
 ## ⚙️ What a run does
 
-The single job mints the app token, checks out the repository, runs `make dev-init` then `make workflows-update`, and hands any resulting changes to the pull-request step. `ubuntu-latest` already carries make, git, curl and python3, so there is nothing to set up. The commit is signed by the app's bot (so it is verified) and carries a matching `Signed-off-by`, so the DCO check passes.
+The update job mints the app token, checks out the repository, runs `make dev-init` then `make workflows-update`, and hands any resulting changes to the pull-request step. `ubuntu-latest` already carries make, git, curl and python3, so there is nothing to set up. The commit is signed by the app's bot (so it is verified) and carries a matching `Signed-off-by`, so the DCO check passes.
 
 ## 🚀 The pull request it opens
 
@@ -59,7 +59,7 @@ If `make workflows-update` changed anything, the updater opens a pull request ti
 
 If nothing changed upstream, no pull request is opened and the run is quiet.
 
-Once you merge that pull request, the updater deletes its own `ncmake/ci/workflow-update` branch right away, so it never leaves a stale branch behind between runs. This is the updater tidying up after *itself* — it is a different mechanism from the repository-wide [[Automatically delete head branches|Deleting merged branches]] setting, which removes the head branch of *every* merged pull request. Either one keeps this branch from piling up; enabling both is harmless, as the branch is simply already gone by the time the other would act.
+Once you merge that pull request, the updater's cleanup job deletes its own `ncmake/ci/workflow-update` branch right away, so it never leaves a stale branch behind between runs. This is the updater tidying up after *itself* — it is a different mechanism from the repository-wide [[Automatically delete head branches|Deleting merged branches]] setting, which removes the head branch of *every* merged pull request. Either one keeps this branch from piling up; enabling both is harmless, as the branch is simply already gone by the time the other would act.
 
 ## 💬 Rebasing its pull request
 
