@@ -19,6 +19,7 @@ Everything is derived from the app itself, so there is nothing to configure for 
 - **[[Bundle analysis]]** — `make bundle-report`: what the browser loads per page; `make build-audit`: why it is that size
 - **[[Build tools]]**: webpack, vite, rspack, esbuild and rsbuild compared on App Store apps, and what ncmake reads from each
 - **[[Checkout audit]]** — `make consistency-audit`: whether the metadata agrees with itself; `make build-verify`: whether the committed build output comes from the source
+- **[[Lint]]** — `make lint-actions-security`: whether a workflow of the repository can be attacked; `make lint`: every lint the lint workflows run
 - **[[Releasing]]** — `make version`, `make changelog`, `make tag`
 - **[[Integrity signature]]** — `appinfo/signature.json` for the server's integrity check, signed at tag time and verified in the runner, without the key ever reaching CI
 - **[[Translations]]** — `make l10n-init`: the repository side of the Nextcloud Transifex sync; `make l10n-check`: whether it passes the Nextcloud check on every synced branch; `make l10n-lint`: whether the source strings pass the review of the translation team

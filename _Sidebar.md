@@ -10,6 +10,7 @@
 - [[Bundle analysis]]
 - [[Build tools]]
 - [[Checkout audit]]
+- [[Lint]]
 - [[Releasing]]
 - [[Integrity signature]]
 - [[Translations]]
