@@ -229,7 +229,7 @@ Each finding gives the rule, the file, the line and the commit, and never the se
 072899102f2e6f1c...:tests/unit/OtpServiceTest.php:generic-api-key:34
 ```
 
-`REASON=<text>` gives the reason up front. A finding already in the file is not listed again, and without a terminal the target only lists. It writes the file and stops; `COMMIT=1` commits it on the branch `ncmake/secrets/ignore`, `PR=1` also pushes and opens the pull request. `.gitleaksignore` is outside the keep model and never ships.
+`REASON=<text>` gives the reason up front. A finding already in the file is not listed again, and without a terminal the target only lists. It writes the file and stops; `COMMIT=1` commits it on the branch `ncmake/secrets/ignore`, `PR=1` also pushes and opens the pull request. `.gitleaksignore` is outside the keep model and never ships. In an app set up for REUSE (`LICENSES/`, `REUSE.toml` or `.reuse/dep5`), a new `.gitleaksignore` starts with the copyright and licence `REUSE.toml` states for itself, as `.gitignore` and the other ignore files carry them, so `make reuse` stays green; an existing one without a licence header is named.
 
 **`make tag` and `make dist` run it.** `make tag` checks what ships before its confirmation, `make dist` the staged tree before it packs it, both through the core's `ship_check`, and both stop on `secret-shipped`. `NO_SECRETS_AUDIT=1` goes on regardless. The history is not checked there: an old leak that is revoked must not block every release. Its gate is the lint-secrets workflow of [ncmake-workflows](https://github.com/ernolf/ncmake-workflows), which checks the commits of a push or a pull request.
 
