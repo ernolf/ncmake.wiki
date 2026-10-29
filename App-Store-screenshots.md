@@ -39,7 +39,7 @@ The cost of a tag in every URL is that it has to move with each release. `make v
 - The new tag is cut from the working tree, so each `<path>` has to exist there. `make version` warns about every one that does not.
 - On a `stableX.Y` branch the same applies, with the version of that line.
 
-The new tag does not exist until `make tag` pushes it, so the URLs in the release pull request answer 404 until then. The App Store reads them only when the release is published, after the tag.
+The new tag does not exist until `make tag` pushes it, so the URLs in the release pull request answer 404 until then. The App Store reads them only when the release is published, after the tag. `make consistency-audit` names such a URL `link-pending` while its file is in the working tree, and `link-dead` once it is not ([[Checkout audit]]).
 
 ## 🔀 Switching an app over
 

@@ -37,11 +37,27 @@ The second half is what a release needs and a checkout can be missing:
 - a linter that a script calls while no configuration for it is in the tree
 - a directory the code reads at run time that the shipped file set leaves out: the PHP that ships reaches it through `__DIR__`, or the frontend through `linkTo` or `generateFilePath` with the app id. The build and the packing pass without it, and the app fails later, in the one code path that reads it. The report names the first place that reads each such directory and the `keep_extra` line in `ncmake.mk` that ships it. In an ncmake app it is a `[!]` finding; in any other app it is a note on what adopting ncmake would need, since such an app packs its own file set
 
+### 🔗 The links of the App Store listing
+
+The audit asks whether each link of the App Store listing in `info.xml` answers: `<website>`, `<bugs>`, `<repository>`, the `<user>`, `<admin>` and `<developer>` links of `<documentation>`, every `<screenshot>` with its `small-thumbnail`, and `<donation>`. A moved wiki, a renamed repository or a screenshot on a deleted branch leaves a listing with dead links, and nothing else tells the maintainer. It sends one `HEAD` per link, a `GET` where a server refuses `HEAD`, follows redirects itself, asks each URL once per run and waits at most 10 seconds:
+
+| id | level | when |
+|---|---|---|
+| `link-dead` | `[!]` | the link answers 404 or 410, its host does not resolve, or it is no http(s) URL |
+| `screenshot-not-image` | `[!]` | a `<screenshot>` is not served as `image/*`, such as the page of a `github.com/.../blob/...` URL instead of the file on `raw.githubusercontent.com` |
+| `link-error` | `[i]` | another 4xx or a 5xx, a timeout, a refused connection or a redirect loop: it may be temporary, or a server that refuses requests without a browser |
+| `link-redirect` | `[i]` | a permanent redirect (301 or 308), with the address to write instead. A move that only drops `.git` or a trailing slash is the same address and not named, since `<repository>` states the git URL |
+| `link-insecure` | `[i]` | an `http://` link the server does not move to https, while the same address answers over `https://` |
+| `link-pending` | `[i]` | a screenshot pinned to a release tag of the app's own repository, which `make version` moves along ([[App Store screenshots]]), whose tag does not exist yet and whose file is in the working tree; it answers once the tag is pushed. Without the file it is `link-dead` |
+| `link-unchecked` | `[i]` | the run reads no network, `NO_NETWORK=1`, or not one link answered at all |
+
+A tag the checkout lacks but origin has, as in a shallow clone, answers and is checked like any other link. `NO_NETWORK=1` leaves the links unchecked, and the report says so.
+
 It also names the build file make reads: of `GNUmakefile`, `makefile` and `Makefile`, only the first one present. It warns when that file hides an ncmake stub or copy, so that no ncmake target exists, and points a stub still committed as `Makefile` or `makefile` to `git mv <name> GNUmakefile`.
 
 Each of those is reported once, with the reason it matters, and never as a score. What the checkout does not state is named as not stated instead of being guessed at. The one exception is the oldest Nextcloud major still maintained, which is written into the analyser, and the report names the month that is from. The values the audit takes from the network are read when it runs: the newest released major, the highest major among the release tags `vX.Y.Z` of nextcloud/server (a beta or rc tag is no release), the major nextcloud/server develops on master, from its `version.php`, and, for an app with a `package.json`, the Node.js release schedule. A `<nextcloud max-version>` beyond master names servers nobody has run the app on; one beyond the newest release plus one breaks the publishing rules, which happens while the next major is branched and not yet released. Either is a `[!]` finding. Without the network a list of majors and a snapshot of the schedule in the analyser stand in, and the report says where each value came from and on which day the schedule was judged.
 
-It reads metadata only: no build, no install, no dependency tree, no bytes. That makes it useful on a fresh clone, and on an app that never heard of ncmake.
+It reads metadata only: no build, no install, no dependency tree, no bytes, and from the network besides the values above only the links. That makes it useful on a fresh clone, and on an app that never heard of ncmake.
 
 ## 🧪 What build-verify does
 
@@ -245,7 +261,10 @@ gitleaks is the Linux binary of its GitHub release, pinned by digest in `mk/audi
 | `‑‑details` | adds the tables behind the findings |
 | `"‑‑details ‑‑top=0"` | and no row limit in those tables |
 | `‑‑json` | the whole result, findings included, and nothing else |
+| `‑‑no-network` | leaves the links of `info.xml` unchecked, as `NO_NETWORK=1` does |
 | `‑‑help` | the analyser's own option list |
+
+`make consistency-audit NO_NETWORK=1` leaves the links of `info.xml` unchecked.
 
 For `build-verify`:
 
@@ -337,4 +356,4 @@ The analysers are dependency-free ESM files and share the report core with the [
 
 **A file is named as not reproducible. Is that my bug?** Not necessarily: a build that writes a timestamp or an unstable order into its output differs from itself. The verifier names such a file and passes no verdict on it, because nothing can be concluded from a build that does not reproduce.
 
-**Can CI run them?** `consistency-audit` and `changelog-lint` cost a second, and all `consistency-audit` reads from the network is the list of release tags of nextcloud/server, the `version.php` of its master and, for an app with a `package.json`, the Node.js release schedule, which makes them cheap anywhere. `build-verify` installs and builds twice, so it belongs in a job that is allowed to take minutes. `consistency-audit` and `build-verify` are reporting targets, not gates: use `ARGS=--json` for a machine-readable result, or `JSON=<file>` to get it beside the report from the same run. After a `make build` in the same job, `ARGS=--fresh` tells `build-verify` so, and where that output matches its first build, the second build does not run. `changelog-lint` exits 1 on a `[!]` finding, so its job fails where the App Store would publish the release without its changelog; made a required check, that failure holds the merge back. `php-compat` needs the network for `versioncheck.php` and the images, and runs one image per PHP version; it exits 1 on a `[!]` finding as well, so it fits a job after `make build`. `deps-audit` exits 0 with findings; the jobs that gate on it, for advisories and for licences, read `build/reports/deps-audit.json`. `secrets-audit` reads no network and takes seconds; `SCOPE=history COMMITS=<base>..<head>` checks what a pull request adds.
+**Can CI run them?** `consistency-audit` and `changelog-lint` cost a second, and all `consistency-audit` reads from the network is the list of release tags of nextcloud/server, the `version.php` of its master and, for an app with a `package.json`, the Node.js release schedule, besides one `HEAD` per link of `info.xml`, which makes them cheap anywhere. `NO_NETWORK=1` leaves the links out where a runner should not reach them. `build-verify` installs and builds twice, so it belongs in a job that is allowed to take minutes. `consistency-audit` and `build-verify` are reporting targets, not gates: use `ARGS=--json` for a machine-readable result, or `JSON=<file>` to get it beside the report from the same run. After a `make build` in the same job, `ARGS=--fresh` tells `build-verify` so, and where that output matches its first build, the second build does not run. `changelog-lint` exits 1 on a `[!]` finding, so its job fails where the App Store would publish the release without its changelog; made a required check, that failure holds the merge back. `php-compat` needs the network for `versioncheck.php` and the images, and runs one image per PHP version; it exits 1 on a `[!]` finding as well, so it fits a job after `make build`. `deps-audit` exits 0 with findings; the jobs that gate on it, for advisories and for licences, read `build/reports/deps-audit.json`. `secrets-audit` reads no network and takes seconds; `SCOPE=history COMMITS=<base>..<head>` checks what a pull request adds.
