@@ -18,7 +18,7 @@ Everything is derived from the app itself, so there is nothing to configure for 
 - **[[Building and packaging]]** — `make build`, the allowlist keep model, deploying to a test instance
 - **[[Bundle analysis]]** — `make bundle-report`: what the browser loads per page; `make build-audit`: why it is that size
 - **[[Build tools]]**: webpack, vite, rspack, esbuild and rsbuild compared on App Store apps, and what ncmake reads from each
-- **[[Checkout audit]]** — `make consistency-audit`: whether the metadata agrees with itself; `make build-verify`: whether the committed build output comes from the source; `make deps-audit`: whether a dependency that ships has a published vulnerability
+- **[[Checkout audit]]** — `make consistency-audit`: whether the metadata agrees with itself; `make build-verify`: whether the committed build output comes from the source; `make deps-audit`: whether a dependency that ships has a published vulnerability or a licence the app cannot ship
 - **[[Lint]]** — `make lint-actions-security`: whether a workflow of the repository can be attacked; `make lint-actions`, `make lint-shell`, `make lint-yaml` and the rest: what each lint workflow would find; `make lint`: all of them
 - **[[Releasing]]** — `make version`, `make changelog`, `make tag`
 - **[[Integrity signature]]** — `appinfo/signature.json` for the server's integrity check, signed at tag time and verified in the runner, without the key ever reaching CI

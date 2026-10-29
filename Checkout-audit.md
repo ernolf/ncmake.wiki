@@ -1,6 +1,6 @@
 # 🔎 Checkout audit
 
-Five targets on the checkout itself, not on what it ships. `make consistency-audit` holds the statements the metadata makes against each other; `make build-verify` asks whether the build output committed to the repository comes from the source beside it; `make changelog-lint` asks whether the App Store finds this release in the changelog; `make php-compat` asks whether the app runs on the PHP versions its servers run it on; `make deps-audit` asks whether a dependency that ships has a published vulnerability.
+Five targets on the checkout itself, not on what it ships. `make consistency-audit` holds the statements the metadata makes against each other; `make build-verify` asks whether the build output committed to the repository comes from the source beside it; `make changelog-lint` asks whether the App Store finds this release in the changelog; `make php-compat` asks whether the app runs on the PHP versions its servers run it on; `make deps-audit` asks whether a dependency that ships has a published vulnerability, or a licence the app cannot ship it under.
 
 > [!TIP]
 > **TL;DR** — `make dev-init` once per machine, then `make consistency-audit` (a second, metadata only), `make build-verify` (minutes: it installs and builds the checkout twice, outside your app), `make changelog-lint` (a second; `make tag` runs it before its confirmation) `make php-compat` (after `make build`; it runs one build image per PHP version it checks, pulled on first use) and `make deps-audit` (seconds; it asks the package managers' audits, so it needs the network). Each prints a verdict with findings; `ARGS="--details"` adds the tables where a target has them, `ARGS=--json` the machine-readable form, `make help-<target>` the full option list.
@@ -10,6 +10,8 @@ Five targets on the checkout itself, not on what it ships. `make consistency-aud
 - [What changelog-lint checks](#-what-changelog-lint-checks)
 - [What php-compat checks](#-what-php-compat-checks)
 - [What deps-audit checks](#-what-deps-audit-checks)
+- [The licences of the dependencies](#-the-licences-of-the-dependencies)
+- [The licence table](#-the-licence-table)
 - [Options](#-options)
 - [Where the analysers live](#-where-the-analysers-live)
 - [FAQ](#-faq)
@@ -154,6 +156,45 @@ composer decides the constraint question itself, with `composer why-not`. For np
 
 Both vulnerability findings carry `"security": true` in the JSON, with the severity, the fixed version and every advisory. The report is written to `build/reports/deps-audit.txt` and `build/reports/deps-audit.json`, the raw output of the audits stays in `build/deps-audit`, and the exit code is 0 with or without findings: the gate is the lint-deps workflow of [ncmake-workflows](https://github.com/ernolf/ncmake-workflows), with a severity threshold of its own and a schedule, because an advisory published tomorrow concerns today's release. It reads the lock files, not `vendor/` or `node_modules/`, so it runs on a fresh clone. It needs the network for the advisories and the released versions; with `RUNTIME=bare` composer, npm and corepack run on the host.
 
+## ⚖️ The licences of the dependencies
+
+A bundle is a combined work. A copyleft package in it puts its conditions on the whole app, and a package without a licence cannot be distributed at all. `make reuse` covers the app's own files; `deps-audit` covers what the app takes from others: the same shipped packages, held against the licence `appinfo/info.xml` declares.
+
+| Lock file | Where the licence comes from |
+|---|---|
+| `composer.lock` | the `license` of each package, a list of the licences it is offered under |
+| `package-lock.json`, `npm-shrinkwrap.json` from lockfile version 2 | the `license` of each package entry |
+| `pnpm-lock.yaml`, `yarn.lock`, a `package-lock.json` of version 1 | the package's manifest in the registry the app's `.npmrc` names, `npm view <package>@<version> license`; the packages are found by walking the lock file from the dependencies of `package.json`, so a dev dependency is left out as in the audit |
+
+The findings:
+
+- `[!]` `licence-incompatible`: a licence that cannot be combined with the app's, such as `GPL-2.0-only` in an `AGPL-3.0-or-later` app, or a GPL or AGPL package in an app under MIT or Apache-2.0. The finding says why, from the licence table
+- `[!]` `licence-non-free`: a licence that forbids redistribution or commercial use, such as `CC-BY-NC-4.0` or `UNLICENSED`
+- `[!]` `licence-missing`: a shipped package that states no licence
+- `[i]` `licence-unknown`: a licence that is no SPDX expression, `SEE LICENSE IN LICENSE.md` for instance, or one the table gives no verdict on; it is shown as written. A licence the registry did not return is reported here as well
+- `[i]` `licence-summary`: the shipped packages grouped by licence, for the release notes and the App Store listing
+
+An expression with `OR` passes when one of its licences does, because the app can take the package under that one; one with `AND` passes when all of them do. An app may declare several `<licence>` elements, and a package then has to go with each of them. Without a licence in `info.xml`, or with one the table does not know, no compatibility is judged and the summary says so; non-free and missing licences are reported regardless.
+
+The gate is the lint-licences workflow of [ncmake-workflows](https://github.com/ernolf/ncmake-workflows), which fails on the three `[!]` findings.
+
+## 📋 The licence table
+
+Which licences go together is data, not code: `lib/licences.json` of ncmake, so it can be corrected without a change to the analyser.
+
+| Key | What it holds |
+|---|---|
+| `groups` | every licence the table judges, in one group each: `permissive`, `apache`, `weak-copyleft` (LGPL-2.1, MPL-2.0), `lgpl-3.0`, `gpl-2.0-only`, `gpl-2.0-or-later`, `gpl-3.0` and `agpl-3.0` |
+| `compatible` | for the group of the app's licence, the groups of a dependency licence that can be combined with it in one distributed work |
+| `notes` | per group of a dependency licence, why it does not go with the others; the finding quotes it |
+| `non-free` | the licences that forbid redistribution or commercial use |
+| `aliases` | ids that are deprecated or not SPDX, mapped to the id they stand for: `GPL-2.0` to `GPL-2.0-only`, `agpl` from `info.xml` to `AGPL-3.0-or-later`; `null` where the id does not say, as `BSD` |
+| `examples` | a licence, the licence of an app and the verdict, `compatible`, `incompatible`, `non-free` or `unknown` |
+
+Ids are matched regardless of case, as SPDX does, and an exception after `WITH` leaves the licence as it is, since it only adds permissions. A licence the table does not name gets no verdict: EPL-2.0, for instance, goes with the GPL only where the package names the GPL as a secondary licence, and that is not in its id.
+
+Every example is tested before an app is judged, and an example that does not hold stops the run. `make deps-audit ARGS=--self-test` tests the examples and nothing else; the smoke workflow of ncmake runs it on every pull request, so a change to the table carries the examples that show it.
+
 ## 🎛️ Options
 
 `ARGS` is passed to the analyser; a bare word in it is the checkout to read (default: the current directory). For `consistency-audit`:
@@ -204,8 +245,9 @@ For `deps-audit`:
 | `ARGS` | What it does |
 |---|---|
 | *(none)* | `composer.lock` and the npm lock file |
-| `‑‑details` | every advisory of a package, not the first three |
+| `‑‑details` | every advisory and package of a finding, not the first three, and every licence of the summary |
 | `‑‑json` | the whole result, findings included, and nothing else |
+| `‑‑self-test` | the licence table against its examples, and nothing else |
 | `‑‑help` | the analyser's own option list |
 
 ```sh
@@ -240,4 +282,4 @@ The analysers are dependency-free ESM files and share the report core with the [
 
 **A file is named as not reproducible. Is that my bug?** Not necessarily: a build that writes a timestamp or an unstable order into its output differs from itself. The verifier names such a file and passes no verdict on it, because nothing can be concluded from a build that does not reproduce.
 
-**Can CI run them?** `consistency-audit` and `changelog-lint` cost a second, and all `consistency-audit` reads from the network is the list of release tags of nextcloud/server, the `version.php` of its master and, for an app with a `package.json`, the Node.js release schedule, which makes them cheap anywhere. `build-verify` installs and builds twice, so it belongs in a job that is allowed to take minutes. `consistency-audit` and `build-verify` are reporting targets, not gates: use `ARGS=--json` for a machine-readable result, or `JSON=<file>` to get it beside the report from the same run. After a `make build` in the same job, `ARGS=--fresh` tells `build-verify` so, and where that output matches its first build, the second build does not run. `changelog-lint` exits 1 on a `[!]` finding, so its job fails where the App Store would publish the release without its changelog; made a required check, that failure holds the merge back. `php-compat` needs the network for `versioncheck.php` and the images, and runs one image per PHP version; it exits 1 on a `[!]` finding as well, so it fits a job after `make build`. `deps-audit` exits 0 with findings; the job that gates on it reads `build/reports/deps-audit.json`.
+**Can CI run them?** `consistency-audit` and `changelog-lint` cost a second, and all `consistency-audit` reads from the network is the list of release tags of nextcloud/server, the `version.php` of its master and, for an app with a `package.json`, the Node.js release schedule, which makes them cheap anywhere. `build-verify` installs and builds twice, so it belongs in a job that is allowed to take minutes. `consistency-audit` and `build-verify` are reporting targets, not gates: use `ARGS=--json` for a machine-readable result, or `JSON=<file>` to get it beside the report from the same run. After a `make build` in the same job, `ARGS=--fresh` tells `build-verify` so, and where that output matches its first build, the second build does not run. `changelog-lint` exits 1 on a `[!]` finding, so its job fails where the App Store would publish the release without its changelog; made a required check, that failure holds the merge back. `php-compat` needs the network for `versioncheck.php` and the images, and runs one image per PHP version; it exits 1 on a `[!]` finding as well, so it fits a job after `make build`. `deps-audit` exits 0 with findings; the jobs that gate on it, for advisories and for licences, read `build/reports/deps-audit.json`.
