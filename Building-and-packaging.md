@@ -62,7 +62,7 @@ flowchart LR
     B -- "docker cp (make cp)" --> E["&lt;container&gt;:&lt;apps-dir&gt;/&lt;app_id&gt;/"]
 ```
 
-`make dist` materializes the file set once into a staging directory and packs it; `make rsync` and `make cp` deploy the very same staging directory. One mechanism, one source of truth: what you deploy for testing is byte-for-byte what a release ships.
+`make dist` materializes the file set once into a staging directory and packs it; `make rsync` and `make cp` deploy the very same staging directory. One mechanism, one source of truth: what you deploy for testing is byte-for-byte what a release ships. With the audit module, `make dist` checks the staged tree for keys and tokens before it packs it and stops on one; `NO_SECRETS_AUDIT=1` packs regardless ([[Checkout audit]]).
 
 That staging directory is also what gets hashed when an app carries a server-side integrity signature: `appinfo/signature.json` is written into the staged tree, never into the checkout, so the hashed file set is the shipped file set. See [[Integrity signature]].
 
