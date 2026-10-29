@@ -12,7 +12,7 @@ Every target at a glance, and what a machine needs to run them.
 | Build | `build`, `dist`, `composer ARGS=...`, `npm ARGS=...`, `psalm [ARGS=...]`, `reuse [FORCE=1]` |
 | Local deploy | `rsync TARGET=...`, `cp TARGET=...` |
 | Bundle analysis (module) | `bundle-report [ARGS=...] [JSON=...]`, `build-audit [ARGS=...] [JSON=...]` |
-| Checkout audit (module) | `consistency-audit [ARGS=...] [JSON=...] [NO_NETWORK=1]`, `build-verify [ARGS=...] [JSON=...]`, `changelog-lint [ARGS=...] [JSON=...]`, `php-compat [PHP=all] [NEXT=1] [ARGS=...] [JSON=...]`, `deps-audit [ARGS=...] [JSON=...]`, `secrets-audit [SCOPE=shipped\|history] [TARBALL=...] [COMMITS=...] [ARGS=...] [JSON=...]`, `secrets-ignore [REASON=...] [COMMIT=1\|PR=1]` |
+| Checkout audit (module) | `consistency-audit [ARGS=...] [JSON=...] [NO_NETWORK=1]`, `build-verify [ARGS=...] [JSON=...]`, `changelog-lint [ARGS=...] [JSON=...]`, `php-compat [PHP=all] [NEXT=1] [ARGS=...] [JSON=...]`, `deps-audit [ARGS=...] [JSON=...] [NO_ADVISORIES=1]`, `secrets-audit [SCOPE=shipped\|history] [TARBALL=...] [COMMITS=...] [ARGS=...] [JSON=...]`, `secrets-ignore [REASON=...] [COMMIT=1\|PR=1]` |
 | App Store (module) | `csr`, `register`, `publish`, `sign`, `release`, `list-releases`, `list-releases-full`, `list-for-author`, `delete-release`, `ratings` |
 | Integrity signature (module) | `integrity-enable`, `integrity-sign`, `integrity-check`, `dist-signed` |
 | Lint (module) | `lint`, `lint-actions [ARGS=...] [JSON=...]`, `lint-actions-security [ARGS=...] [JSON=...] [SARIF=...]`, `lint-containerfiles`, `lint-markdown`, `lint-php-syntax [PHP_VERSIONS=...]`, `lint-shell`, `lint-vue-imports`, `lint-web`, `lint-yaml`, each `[ARGS=...] [JSON=...]` |
