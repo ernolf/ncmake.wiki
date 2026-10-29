@@ -15,7 +15,7 @@ Every target at a glance, and what a machine needs to run them.
 | Checkout audit (module) | `consistency-audit [ARGS=...] [JSON=...]`, `build-verify [ARGS=...] [JSON=...]`, `changelog-lint [ARGS=...] [JSON=...]`, `php-compat [PHP=all] [NEXT=1] [ARGS=...] [JSON=...]` |
 | App Store (module) | `csr`, `register`, `publish`, `sign`, `release`, `list-releases`, `list-releases-full`, `list-for-author`, `delete-release`, `ratings` |
 | Integrity signature (module) | `integrity-enable`, `integrity-sign`, `integrity-check`, `dist-signed` |
-| Lint (module) | `lint`, `lint-actions-security [ARGS=...] [JSON=...] [SARIF=...]` |
+| Lint (module) | `lint`, `lint-actions [ARGS=...] [JSON=...]`, `lint-actions-security [ARGS=...] [JSON=...] [SARIF=...]`, `lint-containerfiles`, `lint-markdown`, `lint-php-syntax [PHP_VERSIONS=...]`, `lint-shell`, `lint-vue-imports`, `lint-web`, `lint-yaml`, each `[ARGS=...] [JSON=...]` |
 | Translations (module) | `l10n-init [COMMIT=1\|PR=1]`, `l10n-check`, `l10n-lint [FIX=1]` |
 | CI workflows (module) | `workflows-list`, `workflows-install W=...`, `workflows-update` |
 | GitHub CLI (module) | `gh-install` |
@@ -33,7 +33,7 @@ Targets marked `[m]` in the help are maintainer-only: they need repository write
 
 `make l10n-init` writes what the repository needs for the Nextcloud Transifex sync, `l10n/.gitkeep`, `.l10nignore` and `.tx/config` with the app id, and covers them in `REUSE.toml`. `make l10n-check` validates that setup on every branch the translation bot syncs, in the image the bot runs in, and exits 1 on a finding. `make l10n-lint` holds the source strings against the rules of the translation team in `lib/l10n-rules.json`, and `FIX=1` rewrites what has a fix. Details: [[Translations]].
 
-`make lint-actions-security` runs zizmor over every tracked workflow and action definition, offline and without a token, and exits 1 on a finding of medium or high severity, as the lint-actions-security workflow of ncmake-workflows does; `SARIF=<file>` writes the findings for GitHub code scanning as well. `make lint` runs every lint target of the module. Details: [[Lint]].
+Every lint workflow of ncmake-workflows has a target of the same name, which collects the same tracked files, runs the same tool in the same version and exits 1 where the workflow fails: `make lint-actions` (actionlint), `make lint-actions-security` (zizmor, offline and without a token; `SARIF=<file>` writes the findings for GitHub code scanning as well), `make lint-containerfiles` (hadolint), `make lint-markdown` (markdownlint-cli2), `make lint-php-syntax` (`php -l` on every version of `PHP_VERSIONS`), `make lint-shell` (shellcheck), `make lint-vue-imports`, `make lint-web` (ESLint, Stylelint and html-validate) and `make lint-yaml` (yamllint). `make lint` runs every lint target of the module. Details: [[Lint]].
 
 All four analysers run in the throwaway Node container and are mounted in from the ncmake cache, so the host needs no Node toolchain and nothing is written into the app.
 
