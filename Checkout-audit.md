@@ -1,14 +1,15 @@
 # 🔎 Checkout audit
 
-Four targets on the checkout itself, not on what it ships. `make consistency-audit` holds the statements the metadata makes against each other; `make build-verify` asks whether the build output committed to the repository comes from the source beside it; `make changelog-lint` asks whether the App Store finds this release in the changelog; `make php-compat` asks whether the app runs on the PHP versions its servers run it on.
+Five targets on the checkout itself, not on what it ships. `make consistency-audit` holds the statements the metadata makes against each other; `make build-verify` asks whether the build output committed to the repository comes from the source beside it; `make changelog-lint` asks whether the App Store finds this release in the changelog; `make php-compat` asks whether the app runs on the PHP versions its servers run it on; `make deps-audit` asks whether a dependency that ships has a published vulnerability.
 
 > [!TIP]
-> **TL;DR** — `make dev-init` once per machine, then `make consistency-audit` (a second, metadata only), `make build-verify` (minutes: it installs and builds the checkout twice, outside your app), `make changelog-lint` (a second; `make tag` runs it before its confirmation) and `make php-compat` (after `make build`; it runs one build image per PHP version it checks, pulled on first use). Each prints a verdict with findings; `ARGS="--details"` adds the tables where a target has them, `ARGS=--json` the machine-readable form, `make help-<target>` the full option list.
+> **TL;DR** — `make dev-init` once per machine, then `make consistency-audit` (a second, metadata only), `make build-verify` (minutes: it installs and builds the checkout twice, outside your app), `make changelog-lint` (a second; `make tag` runs it before its confirmation) `make php-compat` (after `make build`; it runs one build image per PHP version it checks, pulled on first use) and `make deps-audit` (seconds; it asks the package managers' audits, so it needs the network). Each prints a verdict with findings; `ARGS="--details"` adds the tables where a target has them, `ARGS=--json` the machine-readable form, `make help-<target>` the full option list.
 
 - [What consistency-audit checks](#-what-consistency-audit-checks)
 - [What build-verify does](#-what-build-verify-does)
 - [What changelog-lint checks](#-what-changelog-lint-checks)
 - [What php-compat checks](#-what-php-compat-checks)
+- [What deps-audit checks](#-what-deps-audit-checks)
 - [Options](#-options)
 - [Where the analysers live](#-where-the-analysers-live)
 - [FAQ](#-faq)
@@ -128,6 +129,31 @@ The run ahead of master prepares the app; it does not show that a server runs it
 
 It reads what is installed, so run it after `make build`: then `vendor/` holds what ships. Without `vendor/`, composer reads `composer.lock`, and only the files of the app are linted. The output of each run stays in `build/php-compat/<minor>`, that of the run ahead of master in `build/php-compat/next`. It exits 1 on a `[!]` finding, so a CI job that runs it after `make build` fails on it. With `RUNTIME=bare` it runs on the PHP of the host, once per minor, and says that it did; the run ahead of master needs its image, so it is left out, and the output says so.
 
+## 🛡️ What deps-audit checks
+
+A release ships the runtime packages of `composer.lock` in `vendor/` and the production packages of the npm lock file bundled into `js/`. An advisory published for one of them concerns the release, whether or not the app's own code is at fault. `deps-audit` asks the package managers' own audits about exactly those packages, with dev dependencies, build tools and test frameworks left out:
+
+| Lock file | Audit | Where it runs |
+|---|---|---|
+| `composer.lock` | `composer audit --locked --no-dev` | the build image of the PHP floor, `ghcr.io/ernolf/ncmake-php:<floor>` |
+| `package-lock.json`, `npm-shrinkwrap.json` | `npm audit --omit=dev` | the Node line the app declares |
+| `pnpm-lock.yaml` | `pnpm audit --prod` | the same, pnpm through corepack |
+| `yarn.lock` of Yarn 2 and later | `yarn npm audit --environment production --recursive` | the same, yarn through corepack; without `--recursive` it reports the direct dependencies only |
+| `yarn.lock` of Yarn 1 | `yarn audit --groups dependencies` | the same |
+
+Each vulnerable package is one finding with its advisories, the highest severity among them and the first released version above the locked one that fixes all of them. Whether the declared constraints let an update reach that version decides which:
+
+- `[!]` `vulnerable-dependency`: the constraints allow the fixed version, and the update command the finding names is enough, `make composer ARGS="update <package> --with-dependencies"` or `make npm ARGS="update <package>"`
+- `[!]` `vulnerable-dependency-pinned`: a constraint excludes it. The finding names the constraint to widen and who declares it: `composer.json`, `package.json` or the package further up that depends on it
+- `[i]` `abandoned-dependency`: composer reports the package as abandoned, with the replacement its maintainers suggest
+- `[i]` `audit-unavailable`: the advisory source did not answer. The report says that nothing of that lock file was checked, rather than report no finding
+- `[i]` `lock-missing`: `composer.json` or `package.json` has dependencies, but there is no lock file to audit
+- `[ok]` no shipped package has a published advisory
+
+composer decides the constraint question itself, with `composer why-not`. For npm the ranges come from `package-lock.json`, which records each dependent with the range it declares, or from `yarn.lock`, which records the ranges; `pnpm-lock.yaml` records only those of `package.json`, so for a package further down a pnpm finding says that it could not tell. `composer audit` reads the `audit.ignore` of `composer.json`, so an advisory the app has assessed and accepted stays out.
+
+Both vulnerability findings carry `"security": true` in the JSON, with the severity, the fixed version and every advisory. The report is written to `build/reports/deps-audit.txt` and `build/reports/deps-audit.json`, the raw output of the audits stays in `build/deps-audit`, and the exit code is 0 with or without findings: the gate is the lint-deps workflow of [ncmake-workflows](https://github.com/ernolf/ncmake-workflows), with a severity threshold of its own and a schedule, because an advisory published tomorrow concerns today's release. It reads the lock files, not `vendor/` or `node_modules/`, so it runs on a fresh clone. It needs the network for the advisories and the released versions; with `RUNTIME=bare` composer, npm and corepack run on the host.
+
 ## 🎛️ Options
 
 `ARGS` is passed to the analyser; a bare word in it is the checkout to read (default: the current directory). For `consistency-audit`:
@@ -173,6 +199,15 @@ For `php-compat`:
 | `ARGS=‑‑json` | the whole result, findings included, and nothing else |
 | `ARGS=‑‑help` | the analyser's own option list |
 
+For `deps-audit`:
+
+| `ARGS` | What it does |
+|---|---|
+| *(none)* | `composer.lock` and the npm lock file |
+| `‑‑details` | every advisory of a package, not the first three |
+| `‑‑json` | the whole result, findings included, and nothing else |
+| `‑‑help` | the analyser's own option list |
+
 ```sh
 make consistency-audit
 make build-verify ARGS="--details"
@@ -182,9 +217,10 @@ make build && make build-verify ARGS=--fresh
 make consistency-audit JSON=audit.json
 make build && make php-compat PHP=all
 make build && make php-compat NEXT=1
+make deps-audit ARGS="--details"
 ```
 
-Each of the four targets takes `JSON=<file>`, which writes the JSON of `ARGS=--json` to `<file>` as well, from the same run, and the report is printed as without it. The file can lie outside the app; it is replaced once the run is complete, and a run that stops on an error writes none.
+Each of the five targets takes `JSON=<file>`, which writes the JSON of `ARGS=--json` to `<file>` as well, from the same run, and the report is printed as without it. The file can lie outside the app; it is replaced once the run is complete, and a run that stops on an error writes none.
 
 `--keep` and the build logs only survive with `RUNTIME=bare` and Node on the host: in a container the scratch tree lives in the container's own `/tmp` and goes with it.
 
@@ -194,7 +230,7 @@ Only the app itself is mounted into the container, so auditing a checkout outsid
 
 `make dev-init` fetches `mk/audit.mk` along with the other **developer modules**, so someone who only clones your app to build it never sees these targets.
 
-The analysers are dependency-free ESM files and share the report core with the [[Bundle analysis]], so findings read the same way everywhere. They live in the per-machine ncmake cache, are fetched on first use and refreshed on the same TTL and ETag terms as the modules, and are mounted read-only at `/ncmake` into the throwaway Node container. The fetch happens only when one of the targets is on the command line, so no other target in any app pays for it. `php-compat` runs its PHP versions in the build images of ncmake and hands only their output to the analyser.
+The analysers are dependency-free ESM files and share the report core with the [[Bundle analysis]], so findings read the same way everywhere. They live in the per-machine ncmake cache, are fetched on first use and refreshed on the same TTL and ETag terms as the modules, and are mounted read-only at `/ncmake` into the throwaway Node container. The fetch happens only when one of the targets is on the command line, so no other target in any app pays for it. `php-compat` runs its PHP versions in the build images of ncmake and hands only their output to the analyser, and `deps-audit` runs its composer half, `lib/deps-audit.php`, in the build image of the PHP floor in the same way.
 
 ## ❓ FAQ
 
@@ -204,4 +240,4 @@ The analysers are dependency-free ESM files and share the report core with the [
 
 **A file is named as not reproducible. Is that my bug?** Not necessarily: a build that writes a timestamp or an unstable order into its output differs from itself. The verifier names such a file and passes no verdict on it, because nothing can be concluded from a build that does not reproduce.
 
-**Can CI run them?** `consistency-audit` and `changelog-lint` cost a second, and all `consistency-audit` reads from the network is the list of release tags of nextcloud/server, the `version.php` of its master and, for an app with a `package.json`, the Node.js release schedule, which makes them cheap anywhere. `build-verify` installs and builds twice, so it belongs in a job that is allowed to take minutes. `consistency-audit` and `build-verify` are reporting targets, not gates: use `ARGS=--json` for a machine-readable result, or `JSON=<file>` to get it beside the report from the same run. After a `make build` in the same job, `ARGS=--fresh` tells `build-verify` so, and where that output matches its first build, the second build does not run. `changelog-lint` exits 1 on a `[!]` finding, so its job fails where the App Store would publish the release without its changelog; made a required check, that failure holds the merge back. `php-compat` needs the network for `versioncheck.php` and the images, and runs one image per PHP version; it exits 1 on a `[!]` finding as well, so it fits a job after `make build`.
+**Can CI run them?** `consistency-audit` and `changelog-lint` cost a second, and all `consistency-audit` reads from the network is the list of release tags of nextcloud/server, the `version.php` of its master and, for an app with a `package.json`, the Node.js release schedule, which makes them cheap anywhere. `build-verify` installs and builds twice, so it belongs in a job that is allowed to take minutes. `consistency-audit` and `build-verify` are reporting targets, not gates: use `ARGS=--json` for a machine-readable result, or `JSON=<file>` to get it beside the report from the same run. After a `make build` in the same job, `ARGS=--fresh` tells `build-verify` so, and where that output matches its first build, the second build does not run. `changelog-lint` exits 1 on a `[!]` finding, so its job fails where the App Store would publish the release without its changelog; made a required check, that failure holds the merge back. `php-compat` needs the network for `versioncheck.php` and the images, and runs one image per PHP version; it exits 1 on a `[!]` finding as well, so it fits a job after `make build`. `deps-audit` exits 0 with findings; the job that gates on it reads `build/reports/deps-audit.json`.
