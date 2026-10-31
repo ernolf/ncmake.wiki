@@ -54,7 +54,7 @@ A configuration of the tool in the repository wins, as it does on the runner. Wi
 - a warning of ESLint, Stylelint or markdownlint is `[i]`, an error `[!]`
 - a warning of yamllint is `[i]`, unless the yamllint configuration sets `strict`
 - a hadolint finding below its `failure-threshold` is `[i]`; the threshold is `info` unless the configuration sets one
-- a parse or fatal error of `php -l` is `[!]` under the version that reports it, a warning or deprecation `[i]`
+- a parse or fatal error of `php -l` is `[!]` under the version that reports it, a warning or deprecation `[i]`; a line `php -l` prints about a file without one of those kinds, as when the parse runs out of memory, is `[!]` when php exits with an error. `php -l` runs without a memory limit, in the template as in the target
 - zizmor: see [below](#-what-lint-actions-security-checks)
 
 Each finding names the file, the line, the rule and the page of the rule, which says how to fix it or how to ignore it.

@@ -129,7 +129,7 @@ A `<php max-version>` above the ceiling of master runs once more, apart from the
 Each runs in the build image of that minor, `ghcr.io/ernolf/ncmake-php:<minor>`, which carries the extensions a Nextcloud server offers, and does two things there:
 
 - `composer check-platform-reqs --no-dev`: whether every installed package, and the app's own `composer.json`, accepts this PHP
-- `php -l` over `appinfo/`, `lib/`, `templates/` and `vendor/`: whether every PHP file that ships parses on this PHP, and what this PHP reports as deprecated in it. The lint loads no extension, since a parse calls none, runs as many PHP processes as the runtime has processors and, from PHP 8.3 on, lints 64 files per process
+- `php -l` over `appinfo/`, `lib/`, `templates/` and `vendor/`: whether every PHP file that ships parses on this PHP, and what this PHP reports as deprecated in it. The lint loads no extension, since a parse calls none, and sets no memory limit, since nothing executes. It runs as many PHP processes as the runtime has processors and, from PHP 8.3 on, lints 64 files per process
 
 The findings:
 
