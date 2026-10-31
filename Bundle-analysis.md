@@ -63,6 +63,7 @@ Every finding names what it is derived from. Where the build output does not set
 - **a page that arrives as one chunk**, which only a dynamic import in the source splits
 - **every package the source imports by its root**, with the names that import takes and what the build delivers of that package, because only a package that arrives in several modules has anything a per-module import could leave out
 - **moment, or a set of statically bound date-fns locales**, where the source is what pulls them in
+- **the framework the delivered packages are written against**, Vue 2 or Vue 3, React and the like, with the version `node_modules` holds and the delivered packages that belong to it, and every other delivered library with its version. A framework is a package a delivered package requires as a non-optional peer; the versions are those of the copies the source maps name, so they need the build to have run
 
 What the bundler or a library decides on its own — how vite cuts its chunks, that a component library ships its translation catalogue whole — is measured and tabled under `--details` instead of dressed up as a verdict: a finding the app cannot act on is noise.
 
