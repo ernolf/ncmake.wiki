@@ -44,7 +44,7 @@ A configuration of the tool in the repository wins, as it does on the runner. Wi
 - `lint-markdown` reads a `.markdownlint-cli2.*` or `.markdownlint.*` file, `lint-yaml` a `.yamllint`, `.yamllint.yaml` or `.yamllint.yml`.
 - `lint-vue-imports` finds a static or dynamic import, a re-export, a `require` and a `vi.mock` or `jest.mock` of the root in `.vue`, `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, `.mts`, `.cts` and `.tsx` files. An entry point such as `@nextcloud/vue/components/NcButton` passes.
 - `lint-web` passes a repository with a `package.json`, which lints through its own scripts, and leaves out minified `*.min.js` and `*.min.css`.
-- `lint-php-syntax` checks the PHP versions of `PHP_VERSIONS`, of a `.php-version` file or the default `8.2 8.4`, separated by spaces, commas or semicolons; a word that is not digits and dots is refused: `make lint-php-syntax PHP_VERSIONS="8.1 8.3"`.
+- `lint-php-syntax` checks the PHP versions of `PHP_VERSIONS`, of a `.php-version` file or the default, separated by spaces, commas or semicolons; a word that is not digits and dots is refused: `make lint-php-syntax PHP_VERSIONS="8.1 8.3"`. In an app the default is the PHP range its servers run on, the floor and the ceiling that `php-compat` derives from `appinfo/info.xml` and the `lib/versioncheck.php` of the servers; outside an app it is `8.2 8.4`.
 
 ## 🚦 What fails and what passes
 
@@ -91,7 +91,7 @@ With `RUNTIME=bare` the tools run on the host directly. An npm package whose `en
 | `ARGS=--details` | every `lint-*` | lists the files that were checked |
 | `ARGS=--json` | every `lint-*` | the full result as JSON, nothing else |
 | `JSON=<file>` | every `lint-*` | the report as usual, and the JSON in `<file>` from the same run |
-| `PHP_VERSIONS="<versions>"` | `lint-php-syntax` | the PHP versions to check, instead of `.php-version` or `8.2 8.4` |
+| `PHP_VERSIONS="<versions>"` | `lint-php-syntax` | the PHP versions to check, instead of `.php-version` or the default |
 | `ARGS=--persona=pedantic` | `lint-actions-security` | zizmor's code smells as well; `auditor` shows everything, `regular` is the default |
 | `SARIF=<file>` | `lint-actions-security` | the report as usual, and the findings as SARIF in `<file>`, for GitHub code scanning |
 

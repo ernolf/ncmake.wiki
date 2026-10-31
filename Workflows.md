@@ -76,7 +76,8 @@ Which PHP versions are checked is resolved at run time, in this order:
 |---|---|---|
 | 1 | the repository variable `PHP_VERSIONS` | `gh variable set PHP_VERSIONS -b "8.2 8.4"` |
 | 2 | a `.php-version` file in the repository | one or more versions in the file |
-| 3 | the template default | `8.2 8.4`, edited in ncmake-workflows |
+| 3 | in a Nextcloud app, the PHP range of its servers | the floor and the ceiling `make php-compat` derives from `appinfo/info.xml` and the `lib/versioncheck.php` of the servers |
+| 4 | the template default, outside an app | `8.2 8.4`, edited in ncmake-workflows |
 
 Spaces, commas and semicolons all separate. Keeping the versions out of the file is what keeps the file byte-identical in every repository: the lock hash goes on matching, the status stays `installed`, and a PHP bump is a single edit in ncmake-workflows that the updater carries into every app. The matrix being dynamic has one consequence for branch protection: the matrix job names carry the version (`php-lint 8.4`) and change with it, so the check to require is the stable summary job `php-lint-summary`, never a matrix leg.
 
