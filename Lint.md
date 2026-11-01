@@ -37,7 +37,7 @@ The tracked files only, collected with `git ls-files` as the template collects t
 
 A configuration of the tool in the repository wins, as it does on the runner. Without one, `lint-markdown`, `lint-web` and `lint-yaml` apply the default of their template, made for GitHub repositories (see [[Workflows]]).
 
-- `lint-actions` lints every YAML file under `.github/workflows` and `.ncmake/workflows` and every YAML file with a `.properties.json` beside it, the form of a workflow template. It reads `.github/actionlint.yaml` or `.yml`.
+- `lint-actions` lints every YAML file under `.github/workflows` and `.ncmake/workflows` and every YAML file with a `.properties.json` beside it, the form of a workflow template. It reads `.github/actionlint.yaml` or `.yml`; without one it declares `ubuntu-latest-low`, the self-hosted runner of Nextcloud, as a known runner label.
 - `lint-actions-security` reads what `lint-actions` reads and every `action.yml` or `action.yaml` outside `node_modules/` and `vendor/`, with `.github/zizmor.yml` or `zizmor.yml`.
 - `lint-shell` takes every `*.sh` and `*.bash`, and every other file whose shebang names sh, bash, dash or ksh. It reads `.shellcheckrc`.
 - `lint-containerfiles` takes `Containerfile`, `Dockerfile`, `*.containerfile` and `*.dockerfile`, such as `Dockerfile.dev` or `app.Containerfile`. It reads `.hadolint.yaml` or `.yml`.
