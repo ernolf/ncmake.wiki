@@ -221,7 +221,7 @@ A private key, an API token or an `.env` file committed to an app repository is 
 | Scope | What it reads |
 |---|---|
 | `SCOPE=shipped` | the files `make stage` takes from the checkout, copied aside as `make stage` copies them; with `TARBALL=<file>` the tarball instead |
-| `SCOPE=history` | every commit of the checkout, or the commits of `COMMITS=<range>`, a git log range such as `main..HEAD` |
+| `SCOPE=history` | every commit of the checkout, or the commits of `COMMITS=<range>`, a git log range such as `main..HEAD`; it may take several words, such as `"--all --not <commit>..."` for every branch and tag without the commits a previous scan read |
 
 `SCOPE=all`, the default, checks both. Next to the rules of gitleaks, which know what a secret looks like inside a file, a file is reported by its name:
 
@@ -238,7 +238,7 @@ The findings:
 - `[!]` `secret-in-history`: a secret in a commit, with the commit that added it. It has to be revoked: removing it from the repository does not make it secret again, every clone has the commit
 - `[ok]` no secret in a scope, with the number of files or commits it read
 
-Each finding gives the rule, the file, the line and the commit, and never the secret: gitleaks runs with `--redact`, and a file found by its name is named, not shown. To find it, `ARGS=--reveal` adds the line of each finding to the report on the terminal, or for a file found by its name the lines that carry the credential; a key file is the secret as a whole and is not printed. What `--reveal` shows never reaches the JSON, and a run where `CI` is set refuses it, since a CI log is read by others. Both findings carry `"security": true` in the JSON, and a fingerprint, `<commit>:<file>:<rule>:<line>` in the history and `<file>:<rule>:<line>` in what ships. That fingerprint in the repository's `.gitleaksignore` silences a finding that is revoked and meant to stay, or that is no secret at all, a file found by its name included; the repository's `.gitleaks.toml` configures gitleaks for both scopes. `"rules"` in the JSON is a sha256 over everything besides the commits that decides the result: the gitleaks version, the analyser and the repository's `.gitleaks.toml` and `.gitleaksignore`. A tool that keeps the result of a history scan and later scans only `COMMITS=<last>..HEAD` scans in full again once that value changes.
+Each finding gives the rule, the file, the line and the commit, and never the secret: gitleaks runs with `--redact`, and a file found by its name is named, not shown. To find it, `ARGS=--reveal` adds the line of each finding to the report on the terminal, or for a file found by its name the lines that carry the credential; a key file is the secret as a whole and is not printed. What `--reveal` shows never reaches the JSON, and a run where `CI` is set refuses it, since a CI log is read by others. Both findings carry `"security": true` in the JSON, and a fingerprint, `<commit>:<file>:<rule>:<line>` in the history and `<file>:<rule>:<line>` in what ships. That fingerprint in the repository's `.gitleaksignore` silences a finding that is revoked and meant to stay, or that is no secret at all, a file found by its name included; the repository's `.gitleaks.toml` configures gitleaks for both scopes. `"rules"` in the JSON is a sha256 over everything besides the commits that decides the result: the gitleaks version, the analyser and the repository's `.gitleaks.toml` and `.gitleaksignore`. A tool that keeps the result of a history scan and later scans only `COMMITS="--all --not <tips>"` scans in full again once that value changes.
 
 **False positives.** gitleaks takes some values for secrets that are none: the test secret of RFC 4226 and RFC 6238 in a unit test, for instance, which its rule `generic-api-key` reports. `make secrets-ignore` runs `secrets-audit` with the same `SCOPE=`, `TARBALL=`, `COMMITS=` and `ARGS=`, lists its findings numbered, asks which are false positives, by number, range (`1 3-5`) or `all`, and why, and appends the fingerprint of each to `.gitleaksignore`, under a comment that documents it:
 
@@ -320,7 +320,7 @@ For `secrets-audit`:
 | `SCOPE=shipped` | what ships, as `make tag` checks it |
 | `SCOPE=history` | every commit |
 | `TARBALL=<file>` | a tarball as what ships, the one `make dist` packs for instance |
-| `COMMITS=<range>` | the commits of a git log range, such as `main..HEAD`, instead of every commit |
+| `COMMITS=<range>` | the commits of a git log range, such as `main..HEAD` or `"--all --not <commit>"`, instead of every commit |
 | `ARGS=‑‑details` | every commit that changed a file found by its name |
 | `ARGS=‑‑reveal` | the line of each finding, on the terminal only; refused where `CI` is set |
 | `ARGS=‑‑json` | the whole result, findings included, and nothing else |
