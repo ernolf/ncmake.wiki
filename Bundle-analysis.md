@@ -32,7 +32,7 @@ A split stylesheet has an import graph of its own: the file a page references ho
 
 Each file is compressed on its own, never concatenated, because each asset is its own HTTP response, and that is what the wire cost of a page is made of.
 
-Where the build ships source maps, every delivered byte is charged back to the package and the module it came from, so the report can name the packages your bundle is actually made of and what each one costs. Attributed plus not attributable adds up to the file size exactly. Without maps the file and page sizes still hold, only the per-package breakdown is missing.
+Where the build ships source maps, every delivered byte is charged back to the package and the module it came from, so the report can name the packages your bundle is actually made of and what each one costs. The lazy chunks of a page are charged the same way and reported apart from the page. What no mapping covers goes to the owner its code shows by itself: the **glue** the bundler writes (chunk imports and exports, module wrappers, comments), a file of the neighbouring package, of the app, or of the bundler and its plugins, the CSS a plugin injects through JavaScript, compiled Vue code between two pieces of the same component. What none of these owns is **unattributed**, and every piece of it is a finding with its file and byte offset. Attributed plus unattributed adds up to the file size exactly. Without maps the file and page sizes still hold, and the per-package breakdown holds only what the code shows by itself.
 
 `build-audit` reads the other half, the one that never ships: the bundler config, `package.json` and the source under `src/`. It prices what it finds there in the bytes the build delivers, through the same measurement and the same source maps, so a finding comes with your own numbers rather than a general claim about bundlers. Without a build output the source-side findings still hold and the audit names the figures it is missing, which makes it useful on a fresh checkout. It builds nothing, installs nothing and reads no network either, unless `PROVE=1` asks it to check a [known toolchain defect](#-known-toolchain-defects).
 
@@ -51,6 +51,7 @@ What it looks for:
 - **a package root that carries code** — the package was pulled in as a whole rather than through the paths actually used, which is the same defect [`lint-vue-imports`](https://github.com/ernolf/ncmake/wiki/Workflows#-the-workflows-ncmake-ships) gates in the source
 - **a module delivered more than once inside one page** — the same code paid for twice
 - **a file that belongs to no page of this build** — how the leftover of an earlier build shows up; the finding says in each case why the file belongs to no page
+- **bytes without an owner** — the unattributed pieces, the largest ten with file, byte offset, the module before them and the start of their code, so a construct the analyser does not know yet shows up as a place in a file
 
 Every finding names what it is derived from. Where the build output does not settle a question, the finding says so instead of guessing: which part of the shared bytes a given page truly needs does not follow from the build output, and neither does a root import whose barrel the bundler removed completely.
 
@@ -139,7 +140,7 @@ With `RUNTIME=bare` the analyser runs from the cache path directly, with the hos
 
 **Does it need a bundler, a config or a plugin?** No. It reads the output directory, so it works the same whether the app is built with vite, webpack or anything else. [Build tools](https://github.com/ernolf/ncmake/wiki/Build-tools) compares the bundlers in use and lists what `build-audit` reads from each config.
 
-**Why is a package missing from the breakdown?** The breakdown comes from the source maps. If the build ships none, the sizes are still exact but nothing can be attributed.
+**Why is a package missing from the breakdown?** The breakdown comes from the source maps. If the build ships none, the sizes are still exact, but only what the code shows by itself can be attributed: the glue of the bundler and the code of the bundler and its plugins.
 
 **Do I need both?** `bundle-report` tells you what a page costs, `build-audit` tells you what in the checkout makes it cost that. The audit is the one to run when a report finding needs a cause, and the only one that says anything at all on a checkout that was never built.
 
