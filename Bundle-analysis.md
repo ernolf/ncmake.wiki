@@ -34,7 +34,7 @@ Each file is compressed on its own, never concatenated, because each asset is it
 
 Where the build ships source maps, every delivered byte is charged back to the package and the module it came from, so the report can name the packages your bundle is actually made of and what each one costs. Attributed plus not attributable adds up to the file size exactly. Without maps the file and page sizes still hold, only the per-package breakdown is missing.
 
-`build-audit` reads the other half, the one that never ships: the bundler config, `package.json` and the source under `src/`. It prices what it finds there in the bytes the build delivers, through the same measurement and the same source maps, so a finding comes with your own numbers rather than a general claim about bundlers. Without a build output the source-side findings still hold and the audit names the figures it is missing, which makes it useful on a fresh checkout. It builds nothing, installs nothing and reads no network either.
+`build-audit` reads the other half, the one that never ships: the bundler config, `package.json` and the source under `src/`. It prices what it finds there in the bytes the build delivers, through the same measurement and the same source maps, so a finding comes with your own numbers rather than a general claim about bundlers. Without a build output the source-side findings still hold and the audit names the figures it is missing, which makes it useful on a fresh checkout. It builds nothing, installs nothing and reads no network either, unless `PROVE=1` asks it to check a [known toolchain defect](#-known-toolchain-defects).
 
 ## 🧾 The report and its findings
 
@@ -63,9 +63,24 @@ Every finding names what it is derived from. Where the build output does not set
 - **a page that arrives as one chunk**, which only a dynamic import in the source splits
 - **every package the source imports by its root**, with the names that import takes and what the build delivers of that package, because only a package that arrives in several modules has anything a per-module import could leave out
 - **moment, or a set of statically bound date-fns locales**, where the source is what pulls them in
-- **the framework the delivered packages are written against**, Vue 2 or Vue 3, React and the like, with the version `node_modules` holds and the delivered packages that belong to it, and every other delivered library with its version. A framework is a package a delivered package requires as a non-optional peer; the versions are those of the copies the source maps name, so they need the build to have run
+- **the framework the delivered packages are written against**, Vue 2 or Vue 3, React and the like, with the version `node_modules` holds and the delivered packages that belong to it, and every other delivered library with its version. A framework is a package a delivered package requires as a non-optional peer; the versions are those of the copies the source maps name, so they need the build to have run. Where a known toolchain defect leaves the maps short, they come from the `.license` files beside the chunks instead
+- **a known toolchain defect the build shows**, with the versions the lock file holds, what the defect does, the version that fixes it and where it is tracked upstream
 
 What the bundler or a library decides on its own — how vite cuts its chunks, that a component library ships its translation catalogue whole — is measured and tabled under `--details` instead of dressed up as a verdict: a finding the app cannot act on is noise.
+
+### 🐞 Known toolchain defects
+
+A bundler plugin can be broken in a way that leaves the source maps short of what the build delivers. The app still runs as built, but every package the maps miss is missing from the libraries and frameworks the audit names. Without knowing the defect, the audit would report a smaller app than the one that ships.
+
+The defects known to cause this are data, not code: `lib/build-defects.json` in ncmake. Each entry names the package, the versions it is broken in, what it does, the version that fixes it and where it is tracked upstream. An entry applies where the lock file of the app holds an affected version and the build shows the symptom, for example a source map that misses a quarter of the packages the `.license` file beside its chunk names. The audit then reports the defect as `[i]` and takes the frameworks and libraries, with their versions, from the `.license` files. The byte figures stay those of the maps. A defect that no toolchain an app can still have is affected by is removed from the list, and the audit no longer looks for it.
+
+`PROVE=1` checks whether the versions the entry names fix the defect for this app:
+
+```sh
+make build-audit PROVE=1
+```
+
+It copies the tracked files of the checkout into the temporary directory of the container, sets those versions in `package.json` where the app declares the packages, installs, builds on the app's Node line and checks the symptom again on the chunks of that build. The finding then says fixed, not fixed, or that the copy does not build, with the first error line. That takes the network and as long as an install and a build. The checkout is not changed, and the copy is removed afterwards.
 
 ## 🎛️ Options
 
@@ -99,6 +114,7 @@ For `build-audit`:
 | `"‑‑details ‑‑top=0"` | and no row limit in those tables |
 | `‑‑build=dist` | built assets in `dist/` instead of `js/` |
 | `‑‑src=srcjs` | source outside `src/` |
+| `‑‑prove` | for a known toolchain defect the build shows, build a throwaway copy with the versions that fix it; the same as `PROVE=1` |
 | `‑‑json` | the whole result, findings included, and nothing else |
 | `‑‑help` | the analyser's own option list |
 
