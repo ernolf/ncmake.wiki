@@ -230,12 +230,13 @@ A private key, an API token or an `.env` file committed to an app repository is 
 - an `.env` file, but not `.env.example`, `.env.sample`, `.env.dist`, `.env.template` or `.env.defaults`, which hold no secret
 - the `auth.json` of composer with a credential, and an `.npmrc` with a token
 
-The public certificate of the [[Integrity signature]], `.ncmake/certificate.crt`, is committed on purpose and never reported; its key is, wherever it appears.
+Files that are public by design are never reported, wherever the repository keeps them: the certificate of the [[Integrity signature]], `.ncmake/certificate.crt`, the signature `appinfo/signature.json`, which every server checks the app against and every release ships, and `appinfo/checksum.json`, the list of file hashes some apps carried before that signature existed. The two `.json` files are left out only where they hold what such a file holds: a signature with exactly `hashes`, `signature` and `certificate`, and a map of path to hex digest. In the history their content at each commit decides, so a file of that name with anything else in it is checked like any other. The key that signs is reported wherever it appears.
 
 The findings:
 
 - `[!]` `secret-shipped`: a secret in what ships. Take it out of the release and revoke it
 - `[!]` `secret-in-history`: a secret in a commit, with the commit that added it. It has to be revoked: removing it from the repository does not make it secret again, every clone has the commit
+- `[i]` `public-files`: the matches of gitleaks left out in each public file, with the scope and the number of commits, so it shows that the file was read
 - `[ok]` no secret in a scope, with the number of files or commits it read
 
 Each finding gives the rule, the file, the line and the commit, and never the secret: gitleaks runs with `--redact`, and a file found by its name is named, not shown. To find it, `ARGS=--reveal` adds the line of each finding to the report on the terminal, or for a file found by its name the lines that carry the credential; a key file is the secret as a whole and is not printed. What `--reveal` shows never reaches the JSON, and a run where `CI` is set refuses it, since a CI log is read by others. Both findings carry `"security": true` in the JSON, and a fingerprint, `<commit>:<file>:<rule>:<line>` in the history and `<file>:<rule>:<line>` in what ships. That fingerprint in the repository's `.gitleaksignore` silences a finding that is revoked and meant to stay, or that is no secret at all, a file found by its name included; the repository's `.gitleaks.toml` configures gitleaks for both scopes. `"rules"` in the JSON is a sha256 over everything besides the commits that decides the result: the gitleaks version, the analyser and the repository's `.gitleaks.toml` and `.gitleaksignore`. A tool that keeps the result of a history scan and later scans only `COMMITS="--all --not <tips>"` scans in full again once that value changes.
