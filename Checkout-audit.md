@@ -221,7 +221,7 @@ A private key, an API token or an `.env` file committed to an app repository is 
 | Scope | What it reads |
 |---|---|
 | `SCOPE=shipped` | the files `make stage` takes from the checkout, copied aside as `make stage` copies them; with `TARBALL=<file>` the tarball instead |
-| `SCOPE=history` | every commit of the checkout, or the commits of `COMMITS=<range>`, a git log range such as `main..HEAD`; it may take several words, such as `"--all --not <commit>..."` for every branch and tag without the commits a previous scan read |
+| `SCOPE=history` | every commit of the checkout, for an app below the top of its repository every commit that touches the app's directory, or the commits of `COMMITS=<range>`, a git log range such as `main..HEAD`; it may take several words, such as `"--all --not <commit>..."` for every branch and tag without the commits a previous scan read |
 
 `SCOPE=all`, the default, checks both. Next to the rules of gitleaks, which know what a secret looks like inside a file, a file is reported by its name:
 
@@ -367,7 +367,7 @@ Each of the six targets takes `JSON=<file>`, which writes the JSON of `ARGS=--js
 
 `--keep` and the build logs only survive with `RUNTIME=bare` and Node on the host: in a container the scratch tree lives in the container's own `/tmp` and goes with it.
 
-Only the app itself is mounted into the container, so auditing a checkout outside it needs `RUNTIME=bare` too.
+Only the app itself is mounted into the container, so auditing a checkout outside it needs `RUNTIME=bare` too. An app below the top of its repository, as `apps/<id>` of a monorepo, is mounted with that top, which holds the `.git` the analysers read, and the container starts in the app's directory.
 
 ## 📦 Where the analysers live
 
