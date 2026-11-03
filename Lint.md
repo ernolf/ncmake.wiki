@@ -37,7 +37,7 @@ The tracked files only, collected with `git ls-files` as the template collects t
 
 A configuration of the tool in the repository wins, as it does on the runner. Without one, `lint-markdown`, `lint-web` and `lint-yaml` apply the default of their template, made for GitHub repositories (see [[Workflows]]).
 
-- `lint-actions` lints every YAML file under `.github/workflows` and `.ncmake/workflows` and every YAML file with a `.properties.json` beside it, the form of a workflow template. It reads `.github/actionlint.yaml` or `.yml`; without one it declares `ubuntu-latest-low`, the self-hosted runner of Nextcloud, as a known runner label.
+- `lint-actions` lints every YAML file under `.github/workflows` and `.ncmake/workflows` and every YAML file with a `.properties.json` beside it, the form of a workflow template. It reads `.github/actionlint.yaml` or `.yml`; without one it declares `ubuntu-latest-low`, the self-hosted runner of Nextcloud, as a known runner label. actionlint runs shellcheck without a `.shellcheckrc`, so `lint-actions` hands the `disable=` and `enable=` of the repository's `.shellcheckrc` on to it: a `run:` script is judged by the rules `lint-shell` applies, and `disable=all` leaves shellcheck out. A shellcheck finding names the line and column it has in the workflow, and its code and severity are fields of the finding; for a folded or quoted `run:` value it keeps the line of the `run:` key and names its place in the script. Untrusted input in a `run:` script carries `"security": true` in the JSON, as the findings of `lint-actions-security` do.
 - `lint-actions-security` reads what `lint-actions` reads and every `action.yml` or `action.yaml` outside `node_modules/` and `vendor/`, with `.github/zizmor.yml` or `zizmor.yml`.
 - `lint-shell` takes every `*.sh` and `*.bash`, and every other file whose shebang names sh, bash, dash or ksh. It reads `.shellcheckrc`.
 - `lint-containerfiles` takes `Containerfile`, `Dockerfile`, `*.containerfile` and `*.dockerfile`, such as `Dockerfile.dev` or `app.Containerfile`. It reads `.hadolint.yaml` or `.yml`.
@@ -50,7 +50,8 @@ A configuration of the tool in the repository wins, as it does on the runner. Wi
 
 `[!]` marks what fails the template and exits 1, `[i]` what passes it:
 
-- every error of actionlint and every finding of shellcheck and of `lint-vue-imports` is `[!]`
+- every error of actionlint, every finding of shellcheck in a shell script and every finding of `lint-vue-imports` is `[!]`
+- a shellcheck finding in a `run:` script is `[!]` with the severity error or warning and `[i]` with info or style
 - a warning of ESLint, Stylelint or markdownlint is `[i]`, an error `[!]`
 - a warning of yamllint is `[i]`, unless the yamllint configuration sets `strict`
 - a hadolint finding below its `failure-threshold` is `[i]`; the threshold is `info` unless the configuration sets one
