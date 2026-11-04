@@ -23,7 +23,7 @@ An app states the same fact in several files, and each file is valid on its own.
 
 - the version in `appinfo/info.xml` against the one in `package.json`
 - the PHP floor in `info.xml` against `composer.json`. A lower floor in `info.xml` is a `[!]` finding: the server enables the app on a PHP below the composer floor, where the packages resolved for that floor may not run. A lower floor in `composer.json` is a note that names the version to raise it to, since the server does not enable the app below `min-version` and `make build` resolves `vendor/` on that floor or above
-- every PHP extension that `composer.json` or a package in `composer.lock` requires against the `<lib>` entries in `info.xml`, unless every Nextcloud server has it
+- every PHP extension that `composer.json` or a package in `composer.lock` requires against the `<lib>` entries in `info.xml`, unless every maintained Nextcloud server requires it in its own `composer.json` or PHP has it built in
 - the Node version in `package.json` against `.nvmrc` and against the installed workflows
 
 The second half is what a release needs and a checkout can be missing:
@@ -101,7 +101,7 @@ A tagged pre-release is a release of its own all the same, and `changelog-lint` 
 
 - `[!]` no `CHANGELOG.md`
 - `[!]` a name that differs only in its spelling (`changelog.md`, `CHANGELOG.MD`, `CHANGELOG.De.md`, `CHANGELOG.pt_BR.md`), together with the `git mv` that fixes it
-- `[!]` a language code the store does not know; `en-au` and `en-gb` are left out of its list
+- `[!]` a language code the store does not know, or one it leaves out of its list, as it does `en-au` and `en-gb`
 - `[!]` a file that is not valid UTF-8
 - `[!]` a changelog without a section for this version, or with an empty one; a byte order mark that hides the heading on the first line is named as the reason
 - `[i]` a pre-release, whose own page on the store shows the Unreleased section instead of its section
@@ -109,7 +109,7 @@ A tagged pre-release is a release of its own all the same, and `changelog-lint` 
 - `[i]` a `CHANGELOG.en.md`, which the store reads as English after `CHANGELOG.md` and in its place
 - `[ok]` the number of lines the store shows, per language
 
-The store's language list is written into the analyser, and the report names the Django release it is taken from. ncmake ships `CHANGELOG.md` and every `CHANGELOG.*.md`, each with its `.license` sidecar (see [[Building and packaging]]). `make changelog` writes the English section; a translation is written by hand.
+The store's language list is generated data of ncmake, `data/appstore.json`, taken from the store's source and the Django release it runs on; where it cannot be read, a `CHANGELOG.<code>.md` is an `[i]` that names it unchecked. ncmake ships `CHANGELOG.md` and every `CHANGELOG.*.md`, each with its `.license` sidecar (see [[Building and packaging]]). `make changelog` writes the English section; a translation is written by hand.
 
 Unlike `consistency-audit` and `build-verify`, `changelog-lint` exits 1 on a `[!]` finding. `make tag` runs it before its confirmation and refuses on that exit code; `make tag NO_CHANGELOG_LINT=1` tags regardless (see [[Releasing]]). Elsewhere the exit code stops a chain of commands, or fails a CI job, which holds a merge back only where branch protection makes it a required check.
 
