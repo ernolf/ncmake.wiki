@@ -220,7 +220,7 @@ A private key, an API token or an `.env` file committed to an app repository is 
 
 | Scope | What it reads |
 |---|---|
-| `SCOPE=shipped` | the files `make stage` takes from the checkout, copied aside as `make stage` copies them; with `TARBALL=<file>` the tarball instead |
+| `SCOPE=shipped` | the files `make stage` takes from the checkout, copied aside as `make stage` copies them; with `TARBALL=<file>` the tarball instead; in a repository without `appinfo/info.xml`, which has no keep model, the tracked files of the checkout |
 | `SCOPE=history` | every commit of the checkout, for an app below the top of its repository every commit that touches the app's directory, or the commits of `COMMITS=<range>`, a git log range such as `main..HEAD`; it may take several words, such as `"--all --not <commit>..."` for every branch and tag without the commits a previous scan read |
 
 `SCOPE=all`, the default, checks both. Next to the rules of gitleaks, which know what a secret looks like inside a file, a file is reported by its name:
