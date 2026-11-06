@@ -35,7 +35,7 @@ The second half is what a release needs and a checkout can be missing:
 - a lockfile, and one rather than two
 - a licence stated the same way everywhere
 - a linter that a script calls while no configuration for it is in the tree
-- a directory the code reads at run time that the shipped file set leaves out: the PHP that ships reaches it through `__DIR__`, or the frontend through `linkTo` or `generateFilePath` with the app id. The build and the packing pass without it, and the app fails later, in the one code path that reads it. The report names the first place that reads each such directory and the `keep_extra` line in `ncmake.mk` that ships it. In an ncmake app it is a `[!]` finding; in any other app it is a note on what adopting ncmake would need, since such an app packs its own file set
+- a directory the code reads at run time that the shipped file set leaves out: the PHP that ships reaches it through `__DIR__`, or the frontend through `linkTo` or `generateFilePath` with the app id. The build and the packing pass without it, and the app fails later, in the one code path that reads it. The report names the first place that reads each such directory and the `keep_extra` line in `ncmake.mk` that ships it. In an ncmake app it is a `[!]` finding; in any other app it is a note on what adopting ncmake would need, since such an app packs its own file set. The shipped file set is the one make hands in, `keep_extra` included; the analyser run without it leaves the check out and says so in an `[i]`
 
 ### 🔗 The links of the App Store listing
 
