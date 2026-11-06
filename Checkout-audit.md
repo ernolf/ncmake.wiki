@@ -258,7 +258,7 @@ Each finding gives the rule, the file, the line and the commit, and never the se
 
 **`make tag` and `make dist` run it.** `make tag` checks what ships before its confirmation, `make dist` the staged tree before it packs it, both through the core's `ship_check`, and both stop on `secret-shipped`. `NO_SECRETS_AUDIT=1` goes on regardless. The history is not checked there: an old leak that is revoked must not block every release. Its gate is the lint-secrets workflow of [ncmake-workflows](https://github.com/ernolf/ncmake-workflows), which checks the commits of a push or a pull request.
 
-gitleaks is the Linux binary of its GitHub release, pinned by digest in `mk/audit.mk`, kept in `tools/` of the ncmake cache and run in the throwaway Node container, which carries git; the fetcher is the one of the [[Lint]] module, which `make dev-init` brings along. It reads no network. It exits 1 on a `[!]` finding.
+gitleaks is the Linux binary of its GitHub release, the one `data/tools.json` of ncmake names and checked against the digest GitHub publishes for it, kept in `tools/` of the ncmake cache and run in the throwaway Node container, which carries git; the fetcher is the one of the [[Lint]] module, which `make dev-init` brings along. It reads no network. It exits 1 on a `[!]` finding.
 
 ### 🧩 Placeholders
 

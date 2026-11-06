@@ -68,13 +68,13 @@ Findings of medium and high severity are `[!]` and exit 1, as they fail the work
 
 ## 📦 Where the tools come from
 
-`make dev-init` fetches `mk/lint.mk` along with the other developer modules. Every tool version is pinned in that module and nowhere else.
+`make dev-init` fetches `mk/lint.mk` along with the other developer modules. Which release of a tool runs, and the digest it is checked against, is generated data of ncmake, `data/tools.json`, which the daily data update moves to the newest release of each tool ([[How ncmake understands your app]]). Offline before that file was first fetched, a target that needs a tool stops and says so.
 
 | Tools | Source | Check |
 |---|---|---|
-| actionlint, shellcheck, hadolint, zizmor | the Linux binary of the GitHub release, for x86_64 or aarch64 | the sha256 digest the module pins |
-| yamllint, with pathspec and PyYAML | the source distributions from PyPI, run on the Python of the analysers' Node image without pip | the sha256 digest the module pins |
-| markdownlint-cli2, ESLint, Stylelint, html-validate | npm, installed in the analysers' container | the integrity the registry records for the pinned version |
+| actionlint, shellcheck, hadolint, zizmor | the Linux binary of the GitHub release, for x86_64 or aarch64 | the sha256 digest GitHub publishes for the asset |
+| yamllint, with pathspec and PyYAML | the source distributions from PyPI, run on the Python of the analysers' Node image without pip | the sha256 digest PyPI publishes for the file |
+| markdownlint-cli2, ESLint, Stylelint, html-validate | npm, installed in the analysers' container | the integrity the registry records for the version `data/tools.json` names |
 | `php -l` | the image `docker.io/library/php:<version>-cli-alpine`, one per version | — |
 
 All but PHP are kept in `tools/` of the per-machine ncmake cache, fetched once per version and mounted read-only into the throwaway Node container of the analysers, next to the analyser itself, so the host needs none of them and nothing is written into the checkout. A newer version replaces the older one once no ncmake container runs. `make cache-clean` lists the fetched tools as entries of their own. The image `ghcr.io/zizmorcore/zizmor` is not used: on an older x86-64 CPU its binary stops with an illegal instruction, while the release binary runs.
@@ -102,7 +102,7 @@ Every finding of `lint-actions-security` in the JSON carries `"security": true`,
 
 **Does my app need the workflows for this?** No. The targets check whatever the repository has, installed by ncmake or not.
 
-**Why the release binaries and not a package manager?** They are the builds the projects publish, their digests are pinned in the module, and they need nothing on the host. The same files run on the runner.
+**Why the release binaries and not a package manager?** They are the builds the projects publish, each checked against the digest its publisher records, and they need nothing on the host. The same files run on the runner.
 
 **How do I ignore a finding I accept?** As the tool documents it on the page each finding links: for zizmor an inline `# zizmor: ignore[<audit>]` comment or an entry in `.github/zizmor.yml`, for shellcheck a `# shellcheck disable=<code>` directive or `.shellcheckrc`, for the others their configuration file. The targets read all of them.
 
