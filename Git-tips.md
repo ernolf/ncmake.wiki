@@ -3,11 +3,12 @@
 The ncmake workflow runs on short-lived branches: one branch per fix or feature, a pull request, a merge, back to `main`. That cycle repeats a handful of git commands over and over. This page collects shortcuts for them. None of it is part of ncmake; it is plain git configuration that makes the daily round trip shorter and catches the slips that are easy to make in it.
 
 > [!TIP]
-> **TL;DR** — `git config --global alias.<name> '<command>'` defines a shortcut. The guarded [`git puh`](#-pushing-the-current-branch-safely) pushes the current branch for the first time, [`git merged`](#-cleaning-up-after-the-merge) brings you back to an up-to-date `main` and deletes the branch you were on, and [`git gone`](#-removing-branches-that-are-gone-on-github) deletes every local branch that is gone on GitHub.
+> **TL;DR** — `git config --global alias.<name> '<command>'` defines a shortcut. [`git swc`](#-creating-a-branch-safely) creates a branch and switches to it, but asks before it starts anywhere but `main`, the guarded [`git puh`](#-pushing-the-current-branch-safely) pushes the current branch for the first time, [`git merged`](#-cleaning-up-after-the-merge) brings you back to an up-to-date `main` and deletes the branch you were on, and [`git gone`](#-removing-branches-that-are-gone-on-github) deletes every local branch that is gone on GitHub.
 
 - [Helpful aliases](#-helpful-aliases)
   - [Defining and listing aliases](#-defining-and-listing-aliases)
   - [Short forms](#-short-forms)
+  - [Creating a branch safely](#-creating-a-branch-safely)
   - [Pushing the current branch safely](#-pushing-the-current-branch-safely)
   - [Cleaning up after the merge](#-cleaning-up-after-the-merge)
   - [Removing branches that are gone on GitHub](#-removing-branches-that-are-gone-on-github)
@@ -40,9 +41,14 @@ git config --global alias.ci commit
 git config --global alias.p push
 git config --global alias.pf 'push --force-with-lease'
 git config --global alias.pu 'push -u origin'
-git config --global alias.amend 'commit --amend --no-edit'
+git config --global alias.co checkout
+git config --global alias.br branch
+git config --global alias.sw switch
+git config --global alias.unstage 'reset HEAD --'
+git config --global alias.amend 'commit -a --amend --no-edit'
 git config --global alias.st 'status -sb'
 git config --global alias.lg 'log --oneline --graph --decorate -20'
+git config --global alias.last 'log -1 HEAD'
 ```
 
 | Alias | Stands for | Example |
@@ -51,11 +57,48 @@ git config --global alias.lg 'log --oneline --graph --decorate -20'
 | `git p` | `git push` | `git p` |
 | `git pf` | `git push ‑‑force‑with‑lease` | after an amend or a rebase of your own branch |
 | `git pu` | `git push ‑u origin` | `git pu my-branch` |
-| `git amend` | `git commit ‑‑amend ‑‑no‑edit` | folds the staged changes into the last commit, as [`make changelog`](Releasing) suggests for the release commit |
+| `git co` | `git checkout` | `git co CHANGELOG.md` |
+| `git br` | `git branch` | `git br -vv` |
+| `git sw` | `git switch` | `git sw main` |
+| `git unstage` | `git reset HEAD ‑‑` | `git unstage a.txt` takes the file out of the index again, its changes stay |
+| `git amend` | `git commit ‑a ‑‑amend ‑‑no‑edit` | folds every change to a tracked file into the last commit, as [`make changelog`](Releasing) suggests for the release commit |
 | `git st` | `git status ‑sb` | short status, with the branch and its distance to origin in the first line |
 | `git lg` | `git log ‑‑oneline ‑‑graph ‑‑decorate ‑20` | the last 20 commits as a graph with branch and tag names |
+| `git last` | `git log ‑1 HEAD` | the last commit with its message |
 
 `--force-with-lease` overwrites the remote branch only if it still points where your last fetch saw it, so a force push cannot silently discard commits someone else added in the meantime.
+
+`-a` in `git amend` saves the `git add` for the usual amend, a correction to files the commit already has. After a `git add -A` it changes nothing. A new file still needs `git add`, so it never slips into the commit unnoticed. The price: a change to a tracked file that is not meant for this commit goes in as well, so look at `git st` first.
+
+### 🌱 Creating a branch safely
+
+**Instead of:**
+
+```sh
+git switch -c my-branch
+```
+
+**just type:**
+
+```sh
+git swc my-branch
+```
+
+or `git swc` alone, which asks for the name.
+
+**Set it up:**
+
+```sh
+git config --global alias.swc '!f() { b=$1; if [ -z "$b" ]; then [ -t 0 ] || { echo "no terminal to ask on" >&2; return 1; }; printf "new branch: "; read -r b; [ -n "$b" ] || { echo "no branch name given" >&2; return 1; }; else shift; fi; cur=$(git symbolic-ref --short -q HEAD) || cur="a detached HEAD"; if [ -z "$*" ] && [ "$cur" != main ] && [ "$cur" != master ]; then [ -t 0 ] || { echo "on $cur, not main; name the start point: git swc $b main" >&2; return 1; }; printf "on %s, not main: create %s from here? [y/N] " "$cur" "$b"; read -r a; case "$a" in [yY]) ;; *) return 1;; esac; fi; git switch -c "$b" "$@"; }; f'
+```
+
+**What it guards against.** A new branch starts on whatever is checked out. Created on the branch of a pull request that was squash merged in the meantime, it still carries that branch's commit under its old hash, and its own pull request shows it as a second commit. So on any branch but `main` or `master`, `git swc` asks first:
+
+```text
+on my-old-branch, not main: create my-branch from here? [y/N]
+```
+
+Anything but `y` stops before git is called. A start point after the name is taken as meant and asks nothing: `git swc my-branch main`. Without a terminal it stops and names that form, and without a name or with an empty answer it stops as well.
 
 ### 🛡️ Pushing the current branch safely
 
@@ -71,20 +114,21 @@ git push -u origin my-branch
 git puh
 ```
 
-It pushes the branch you are on, under its own name, after asking you once.
+It pushes the branch you are on, under its own name, after asking you once. Where the push is already decided, `git puh -y` (or `--yes`) skips the question. The flag follows the alias; `git -y puh` is refused by git itself.
 
 **Set it up:**
 
 ```sh
-git config --global alias.puh '!b=$(git symbolic-ref --short -q HEAD) || { echo "detached HEAD, no branch" >&2; exit 1; }; case "$b" in main|master) echo "on $b, create the branch first" >&2; exit 1;; esac; [ -t 0 ] || { echo "no terminal to ask on" >&2; exit 1; }; printf "push %s to origin? [y/n] " "$b"; s=$(stty -g); trap "stty $s" EXIT; trap "exit 130" INT; stty -icanon -echo min 1 time 0; while a=$(dd bs=1 count=1 2>/dev/null); do case "$a" in [yY]) echo "$a"; stty "$s"; git push -u origin "$b"; exit;; [nN]) echo "$a"; exit 1;; esac; done'
+git config --global alias.puh '!f() { b=$(git symbolic-ref --short -q HEAD) || { echo "detached HEAD, no branch" >&2; exit 1; }; case "$b" in main|master) echo "on $b, create the branch first" >&2; exit 1;; esac; git fetch -q --prune origin || exit; case "$(LC_ALL=C git for-each-ref --format="%(upstream:track)" "refs/heads/$b")" in *gone*) echo "origin no longer has $b, it was merged or deleted there: git merged cleans up" >&2; exit 1;; esac; case "${1-}" in -y|--yes) git push -u origin "$b"; exit;; "") ;; *) echo "usage: git puh [-y|--yes]" >&2; exit 2;; esac; [ -t 0 ] || { echo "no terminal to ask on" >&2; exit 1; }; printf "push %s to origin? [y/n] " "$b"; s=$(stty -g); trap "stty $s" EXIT; trap "exit 130" INT; stty -icanon -echo min 1 time 0; while a=$(dd bs=1 count=1 2>/dev/null); do case "$a" in [yY]) echo "$a"; stty "$s"; git push -u origin "$b"; exit;; [nN]) echo "$a"; exit 1;; esac; done; }; f'
 ```
 
 **What it guards against.** `git pu HEAD` would also push the current branch without typing its name, but it pushes whatever you are on. If you forgot to create the branch, it pushes `main` straight to `origin/main`; if a typo created the branch under a different name, nothing shows it. `git puh`
 
 1. stops when no branch is checked out (detached HEAD),
 2. stops on `main` or `master`, so a forgotten `git switch -c` cannot reach the default branch,
-3. stops when there is no terminal to ask on, instead of waiting for an answer that cannot come,
-4. shows the name of the branch and pushes it with `-u origin` only after you press `y`. That prompt is where a misspelt branch name becomes visible.
+3. stops when origin no longer has a branch it was pushed to before. After a merge GitHub deletes the branch, and a push of the local one that is still there would bring the merged branch back; `git merged` is what was meant. A fetch tells git that the branch is gone, so every `git puh` costs one round trip to origin first, and a failed fetch stops it,
+4. stops when there is no terminal to ask on, instead of waiting for an answer that cannot come; `-y` needs none,
+5. shows the name of the branch and pushes it with `-u origin` only after you press `y`. That prompt is where a misspelt branch name becomes visible.
 
 The answer is a single key, no Enter: `y` or `Y` pushes, `n` or `N` cancels, and every other key, a stray Enter included, is ignored until one of the four comes. The alias reads the key with `stty` and `dd` rather than `read -n 1`, because git runs an alias with `/bin/sh`, which is dash on Debian and Ubuntu, and `read -n` is bash only. The terminal settings are restored on every way out, Ctrl-C included.
 
@@ -111,10 +155,19 @@ You end up on an up-to-date `main`, and the branch is deleted. Its name is taken
 **Set it up:**
 
 ```sh
-git config --global alias.merged '!f() { b=$1; if [ -z "$b" ]; then b=$(git symbolic-ref --short -q HEAD) || { echo "detached HEAD, name the branch: git merged <branch>" >&2; return 1; }; fi; case "$b" in main|master) echo "on $b, name the merged branch: git merged <branch>" >&2; return 1;; esac; git rev-parse -q --verify "refs/heads/$b" >/dev/null || { echo "no local branch $b" >&2; return 1; }; if [ "$(git symbolic-ref --short -q HEAD)" = main ]; then git pull --prune --ff-only || return 1; else old=$(git rev-parse -q --verify refs/heads/main); git fetch --prune origin "+refs/heads/*:refs/remotes/origin/*" main:main && git switch main || return 1; [ -z "$old" ] || [ "$old" = "$(git rev-parse HEAD)" ] || git --no-pager diff --stat "$old" HEAD; fi; git branch -D "$b"; }; f'
+git config --global alias.merged '!f() { base=main; b=; while [ $# -gt 0 ]; do case "$1" in into) [ -n "${2-}" ] || { echo "usage: git merged [<branch>] [into <base>]" >&2; return 1; }; base=$2; shift 2;; *) [ -z "$b" ] || { echo "usage: git merged [<branch>] [into <base>]" >&2; return 1; }; b=$1; shift;; esac; done; if [ -z "$b" ]; then b=$(git symbolic-ref --short -q HEAD) || { echo "detached HEAD, name the branch: git merged <branch>" >&2; return 1; }; fi; case "$b" in main|master|"$base") echo "on $b, name the merged branch: git merged <branch> [into <base>]" >&2; return 1;; esac; git rev-parse -q --verify "refs/heads/$b" >/dev/null || { echo "no local branch $b" >&2; return 1; }; if [ "$(git symbolic-ref --short -q HEAD)" = "$base" ]; then git pull --prune --ff-only || return 1; else old=$(git rev-parse -q --verify "refs/heads/$base"); if [ -n "$old" ]; then git fetch --prune origin "+refs/heads/*:refs/remotes/origin/*" "$base:$base"; else git fetch --prune origin "+refs/heads/*:refs/remotes/origin/*"; fi && git switch "$base" || return 1; [ -z "$old" ] || [ "$old" = "$(git rev-parse HEAD)" ] || git --no-pager diff --stat "$old" HEAD; fi; git branch -D "$b"; }; f'
 ```
 
 **How it works.** It fetches and fast-forwards the local `main` without leaving the branch, then switches to `main`, lists the files the merge changed with `git diff --stat`, as `git pull` would, and deletes the branch. The fetch names the remote-tracking refspec next to `main:main`, because `--prune` only removes refs that match a refspec given on the command line; that way it also drops the remote-tracking refs of branches that are gone on GitHub.
+
+**Merged into another branch.** A pull request against a maintenance branch, `stable1.2` for example, is merged there, not into `main`. `into <base>` names that branch, and everything `git merged` does for `main` it then does for `<base>`:
+
+```sh
+git merged into stable1.2
+git merged my-branch into stable1.2
+```
+
+If there is no local `<base>` yet, the switch creates it from `origin/<base>`.
 
 Every step can fail on its own, a network timeout most of all, and the alias can simply be run again after any of them:
 
