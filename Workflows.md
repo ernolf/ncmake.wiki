@@ -47,7 +47,7 @@ The Nextcloud templates are worth a special note: they are largely **self-config
 
 ## 🧰 The workflows ncmake ships
 
-The `ncmake` source carries twelve workflows. They live in [ernolf/ncmake-workflows](https://github.com/ernolf/ncmake-workflows), which lints them and keeps their actions current with Dependabot, so a template changes without an ncmake release. Four drive ncmake's own machinery, eight are generic lint gates that the Nextcloud templates do not cover:
+The `ncmake` source carries fourteen workflows. They live in [ernolf/ncmake-workflows](https://github.com/ernolf/ncmake-workflows), which lints them and keeps their actions current with Dependabot, so a template changes without an ncmake release. Four drive ncmake's own machinery, ten are lint gates that the Nextcloud templates do not cover:
 
 | Workflow | What it does | Check to require |
 |---|---|---|
@@ -61,10 +61,12 @@ The `ncmake` source carries twelve workflows. They live in [ernolf/ncmake-workfl
 | `lint‑web.yml` | ESLint, Stylelint and html-validate over the JavaScript, CSS and HTML of a repository without a `package.json` | `ESLint`, `Stylelint`, `html-validate` |
 | `lint‑yaml.yml` | `yamllint` over every tracked YAML file | `yamllint` |
 | `lint‑actions.yml` | `actionlint` over every tracked GitHub Actions workflow | `actionlint` |
+| `lint‑actions‑security.yml` | `zizmor` over every tracked workflow and action definition | `zizmor` |
 | `lint‑containerfiles.yml` | `hadolint` over every tracked Containerfile and Dockerfile | `hadolint` |
 | `lint‑markdown.yml` | `markdownlint-cli2` over every tracked Markdown file | `markdownlint` |
+| `lint‑version.yml` | holds the version of `package.json`, `composer.json` and `package-lock.json` against `appinfo/info.xml` | `version files` |
 
-The lint gates find their own work with `git ls-files`, so there is nothing to configure and no path to list, and a repository that has nothing of that kind in it passes instead of failing. None of them reads `appinfo/info.xml` or `composer.json`, so they fit a plain repository just as well as a Nextcloud app.
+The lint gates find their own work with `git ls-files`, so there is nothing to configure and no path to list, and a repository that has nothing of that kind in it passes instead of failing. Only `lint-version` reads `appinfo/info.xml` and the manifests, and a repository without `appinfo/info.xml` passes it, so they all fit a plain repository just as well as a Nextcloud app.
 
 **`lint-shell`** takes `*.sh` and `*.bash` by extension and every other tracked file by shebang, so an extensionless command in `bin/` is linted too, and it runs `shellcheck -x` so a sourced library of functions is followed instead of being reported as an unknown source.
 
@@ -115,6 +117,8 @@ The `.mjs` extension makes the file an ES module whether or not the repository h
 **`lint-containerfiles`** picks a file by its name: `Containerfile` or `Dockerfile`, alone or with a suffix or prefix such as `Dockerfile.dev` or `app.Containerfile`. hadolint runs shellcheck on every `RUN` and reads the repository's hadolint configuration when there is one. The hadolint image is pinned by digest, so every run lints with the same version.
 
 **`lint-actions-security`** runs `make lint-actions-security` of the [[Lint]] module, the target you run on your own machine, so both give the same result: zizmor offline over the workflows `lint-actions` lints and every tracked `action.yml`, with the repository's zizmor configuration when there is one. Findings of medium and high severity fail the job, and the report goes to the job summary. The job fetches the ncmake bootstrap into the runner's temp directory, so a repository needs none of its own. The repository variable `ZIZMOR_CODE_SCANNING` set to `true` adds a job that uploads the findings to code scanning; only that job holds `security-events: write`.
+
+**`lint-version`** runs `make lint-version` of the [[Lint]] module the same way. It fails when `package.json`, `composer.json` or `package-lock.json` states a version other than `appinfo/info.xml`, compared as written, or when one of them is not valid JSON. `make version` bumps them all in one step, so the gate catches a bump made by hand.
 
 ## 🏠 Workflows of your own
 
