@@ -45,12 +45,14 @@ What gets hashed is the **staged** tree, never the checkout: `make stage` has al
 make integrity-enable
 ```
 
-copies your App Store certificate to **`.ncmake/certificate.crt`** and leaves it for you to commit. That committed file is the whole switch, and it does two things:
+copies your App Store certificate to **`.ncmake/certificate.crt`** and prints the command that commits it. `COMMIT=1` commits it on the branch `ncmake/build/integrity-enable`, `PR=1` also pushes it and opens the pull request, and `BODY=<path>` replaces the text of that pull request. That committed file is the whole switch, and it does two things:
 
 1. it **marks the app as signed** — `make tag` offers the signature from then on, and the release workflow fails a release that carries none
 2. it **pins the certificate** every verification is held against, so a `signature.json` made with some other key is caught as `CERTIFICATE_MISMATCH`
 
 It is the public certificate; there is no key material in it. It lies outside the keep model, so it is not part of the tarball — it is ncmake's record, not something the server or the store ever sees.
+
+In an app that follows REUSE, the certificate gets a sidecar, `.ncmake/certificate.crt.license`, with the copyright and license `REUSE.toml` states for itself, as nextcloud/server keeps one next to each of its certificates. A sidecar that already exists is left as it is.
 
 To stop signing, remove the file from the repository. The next release then ships unsigned.
 
@@ -58,7 +60,7 @@ To stop signing, remove the file from the repository. The next release then ship
 
 ```mermaid
 flowchart LR
-    A["make tag<br>clean tree, confirm"] -- "Generate signature? [Y/n]" --> B["stage + sign<br>(the key stays here)"]
+    A["make tag<br>clean tree, confirm"] -- "Generate signature? [Y/n]" --> B["build + stage + sign<br>in a clone of HEAD<br>(the key stays here)"]
     B --> C["secret gist"]
     C -- "ncmake-signature: &lt;id&gt;<br>inside the signed tag message" --> D["tag + push"]
     D --> E["GitHub release"]
@@ -72,13 +74,15 @@ flowchart LR
 Generate appinfo/signature.json for this release? [Y/n]
 ```
 
-Answer **y** and ncmake stages, signs, holds the result against the committed certificate, uploads the file as a **secret gist** and writes one line into the tag message:
+Answer **y** and ncmake clones `HEAD` into `build/cache/integrity-tag`, builds and stages there, signs, holds the result against the committed certificate, uploads the file as a **secret gist** and writes one line into the tag message:
 
 ```
 ncmake-signature: <gist id>
 ```
 
 The tag is signed with your GPG key, so that line is covered by the tag's own signature. Answer **n** and the release ships unsigned, with no further question.
+
+The clone keeps the checkout out of the signature. A git-ignored `js/` or `vendor/` in the checkout can hold an older build, or files the source no longer builds, and `make stage` takes it as it finds it, while the runner builds the tarball fresh from the tag.
 
 The whole point of the detour through a gist is that the signing key stays where it belongs. A secret gist is readable by anyone holding its id and findable by nobody, so the runner fetches the file **without any token** — nothing about signing is added to the workflow's permissions, and your key never becomes a repository secret. The documented recipe for this file in the [Nextcloud release automation guide](https://docs.nextcloud.com/server/latest/developer_manual/app_publishing_maintenance/release_automation.html) does put the key into CI; ncmake deliberately does not.
 
@@ -143,7 +147,7 @@ occ integrity:check-app -vvv -- <app_id>
 
 | Target | | What it does |
 |---|---|---|
-| `make integrity‑enable` | `[m]` | copies the certificate to `.ncmake/certificate.crt` for you to commit — marks the app as signed |
+| `make integrity‑enable` | `[m]` | copies the certificate to `.ncmake/certificate.crt` for you to commit — marks the app as signed; `COMMIT=1` or `PR=1` commits it on a branch |
 | `make integrity‑sign` | `[m]` | writes `appinfo/signature.json` into the staged tree; `DIR=<path>` signs an existing tree |
 | `make integrity‑check` | | holds a tree against its `signature.json`; `DIR=<path>` or `TARBALL=<file>`; needs no key, runs in CI |
 | `make dist‑signed` | `[m]` | stage + sign + check + tarball, in that order |

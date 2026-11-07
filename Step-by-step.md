@@ -88,8 +88,7 @@ make register    # register id and certificate once the certificate is issued
 ## 10. Mark the app as signed (optional, once per app)
 
 ```sh
-make integrity-enable    # copies the public certificate to .ncmake/certificate.crt
-git add .ncmake/certificate.crt
+make integrity-enable PR=1    # commits the public certificate as .ncmake/certificate.crt and opens the pull request
 ```
 
 From then on every release carries `appinfo/signature.json`, the hash list the Nextcloud server's integrity check reads: `make tag` produces it locally, where the key is, and the release workflow verifies it before it packs. → **[[Integrity signature]]**
