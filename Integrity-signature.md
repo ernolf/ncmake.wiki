@@ -97,15 +97,18 @@ The release workflow ([[Workflows]]) reads the id out of the tag message and the
 | `EXTRA_FILE` | the tree has a file the signature does not cover |
 | `FILE_MISSING` | the signature covers a file the tree does not have |
 | `INVALID_HASH` | the file is there and its content differs |
-| `CERTIFICATE_CN` | the certificate's CN is not the app id — the server rejects that pairing |
+| `CERTIFICATE_CN` | the certificate's CN is neither the app id nor `core` — the server rejects that pairing |
 | `CERTIFICATE_MISMATCH` | signed with a certificate other than the committed one |
+| `CERTIFICATE_UNTRUSTED` | with `ROOT_CERT=<file>` only: no certificate in that file issued it |
 | `INVALID_SIGNATURE` | the signature does not match the hashes in the file |
 
 The first three are the classes `Checker::verify()` itself reports. Any of them exits non-zero.
 
 This makes build reproducibility a **release gate**: the hashes were taken over a tree built on your machine, so a runner build that does not reproduce it byte for byte fails here instead of shipping. Which is exactly the question `make build-verify` ([[Checkout audit]]) asks ahead of time, and why the tag's age is worth printing — lockfiles, `.nvmrc` and pinned images keep a build reproducible, and a tag that sat around for months is the plainest sign that it may no longer be.
 
-What `integrity-check` does *not* check is the certificate chain. That the certificate was issued by Nextcloud is verified by the server against its own `resources/codesigning/root.crt`, and that root is not ncmake's to carry.
+Who issued the certificate is checked only with `ROOT_CERT=<file>`. The server holds the certificate against its own `resources/codesigning/root.crt`, which ncmake does not carry, so the caller gives that file or another. Every certificate in it counts as a root, and the dates are not checked, as on the server. Without `ROOT_CERT` the last line says that the issuer was not checked.
+
+`JSON=<file>` writes the result to a file as well, for a report over many apps: the state — `valid`, `invalid`, or `unsigned` for a tree without `signature.json` — and one `[!]` finding per problem with its class and its path or detail. The exit code stays the same.
 
 ## 🧹 The gist is dropped after publishing
 
@@ -159,6 +162,6 @@ occ integrity:check-app -vvv -- <app_id>
 
 **The runner reports `INVALID_HASH` for files I did not touch.** Then the runner's build output differs from the one the signature was taken over — the usual suspects are `vendor/`, bundle metadata and anything not pinned by a lockfile or `.nvmrc`. `make build-verify` locates it; `make dist-signed` gets the release out in the meantime.
 
-**Can I check an app that is already installed?** Yes: `make integrity-check DIR=/var/www/nextcloud/apps/<app_id>`, which is the same verification the server does minus the certificate chain.
+**Can I check an app that is already installed?** Yes: `make integrity-check DIR=/var/www/nextcloud/apps/<app_id>`, which is the same verification the server does; add `ROOT_CERT=/var/www/nextcloud/resources/codesigning/root.crt` and it checks the issuer too.
 
 **Is the secret gist a hole?** Its content is a list of hashes and a public certificate — nothing that is not in the tarball a minute later. It exists to move that file to the runner without giving the runner a key, and it is deleted once the release is published.
