@@ -81,7 +81,7 @@ Findings of medium and high severity are `[!]` and exit 1, as they fail the work
 
 All but PHP are kept in `tools/` of the per-machine ncmake cache, fetched once per version and mounted read-only into the throwaway Node container of the analysers, next to the analyser itself, so the host needs none of them and nothing is written into the checkout. A newer version replaces the older one once no ncmake container runs. `make cache-clean` lists the fetched tools as entries of their own. The image `ghcr.io/zizmorcore/zizmor` is not used: on an older x86-64 CPU its binary stops with an illegal instruction, while the release binary runs.
 
-With `RUNTIME=bare` the tools run on the host directly. An npm package whose `engines.node` the host's Node does not meet stops the run with that range, and `lint-php-syntax` runs the host's `php<version>`, or its `php` when that is the version, and reports a version it has neither for as not run.
+With `RUNTIME=bare` the tools run on the host directly. An npm package whose `engines.node` the host's Node does not meet stops the run with that range, and `lint-php-syntax` runs the host's `php<version>`, or its `php` when that is the version, and reports a version it has neither for as not run. A configuration of the repository finds the npm packages of `lint-markdown` and `lint-web` as it does in the container, whether it imports them, requires them or, for Stylelint, extends them; a package of the checkout's own `node_modules/` wins, and nothing is written into the checkout.
 
 ## 🧺 make lint
 
