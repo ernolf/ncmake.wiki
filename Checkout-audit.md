@@ -151,7 +151,7 @@ The findings:
 
 - `[!]` a `<php max-version>` below the ceiling: a server on a newer PHP refuses to enable the app
 - `[!]` a `<php max-version>` above the ceiling of master: no server runs that PHP yet, so nobody has checked the app on it, and once a server allows it, it enables the app there. Like a `<nextcloud max-version>` above master in `consistency-audit`, the declaration is the finding, not a run that could not be checked
-- `[!]` a package, or the app, that requires a PHP the check ran on does not meet
+- `[!]` a package, or the app, that requires a PHP the check ran on does not meet, named by the exact PHP of the run. A bound such as `<=8.5` is explained: composer reads it as `<=8.5.0`, which leaves out every later release of 8.5, and `<8.6` admits the whole minor
 - `[!]` a shipped PHP file that does not parse
 - `[!]` a `require` or `include` with a fixed path whose file does not ship: ship it (`keep_extra` in `ncmake.mk`, or a line less in `.nextcloudignore`), or guard it with `is_file()`
 - `[!]` a PHP version that could not be checked, an image that could not be pulled for instance
