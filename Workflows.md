@@ -239,7 +239,7 @@ git switch stable0.7
 make workflows-install W=phpunit-mariadb PR=1
 ```
 
-On `stableX.Y` the branch carries the line as a suffix, here `ncmake/ci/workflows-install-stable0.7`, so it never collides with a branch for `main` that is still open, and the pull request goes against `stable0.7`. The automatic updater below only ever runs on the default branch, so `make workflows-update PR=1` on the line is yours to run from time to time.
+On `stableX.Y` the branch carries the line as a suffix, here `ncmake/ci/workflows-install-stable0.7`, so it never collides with a branch for `main` that is still open, and the pull request goes against `stable0.7`. The automatic updater below opens the same pull request on the line by itself; `make workflows-update PR=1` there is for a refresh without waiting for it.
 
 For the unattended equivalent of `PR=1` — a signed, verified PR opened for you on a schedule with no local `gh` — see the automatic updater next.
 

@@ -51,25 +51,27 @@ The manual trigger only appears once the workflow is on your default branch. Tha
 
 ## ⚙️ What a run does
 
-The update job mints the app token, checks out the repository, runs `make dev-init` then `make workflows-update`, and hands any resulting changes to the pull-request step. `ubuntu-latest` already carries make, git, curl and python3, so there is nothing to set up. The commit is signed by the app's bot (so it is verified) and carries a matching `Signed-off-by`, so the DCO check passes.
+A first job picks the branches: the default branch and every `stable*` branch that carries `.github/workflows/.ncmake-workflows.json`. For each of them the update job mints the app token, checks the branch out, runs `make dev-init` then `make workflows-update`, and hands any resulting changes to the pull-request step. `ubuntu-latest` already carries make, git, curl and python3, so there is nothing to set up. The commit is signed by the app's bot (so it is verified) and carries a matching `Signed-off-by`, so the DCO check passes.
 
 ## 🚀 The pull request it opens
 
 If `make workflows-update` changed anything, the updater opens a pull request titled **`ci: update managed CI workflows from upstream`** on the branch `ncmake/ci/workflow-update`, containing only the refreshed files under `.github/workflows/` (plus the updated lock). Review the diff and merge it like the original adoption.
 
+**Maintenance lines.** On a `stable*` branch the pull request goes against the line, from `ncmake/ci/workflow-update-stableX.Y`. A line keeps the set of workflows of the tag it started from: the updater refreshes those, and a workflow `main` gained later comes over with `make workflows-install W=<name> PR=1` on the line, see [[Releasing]]. A line whose branch is deleted, as `make stable-branch RETIRE=1` offers, drops out by itself.
+
 If nothing changed upstream, no pull request is opened and the run is quiet.
 
-Once you merge that pull request, the updater's cleanup job deletes its own `ncmake/ci/workflow-update` branch right away, so it never leaves a stale branch behind between runs. This is the updater tidying up after *itself* — it is a different mechanism from the repository-wide [[Automatically delete head branches|Deleting merged branches]] setting, which removes the head branch of *every* merged pull request. Either one keeps this branch from piling up; enabling both is harmless, as the branch is simply already gone by the time the other would act.
+Once you merge that pull request, the updater's cleanup job deletes its branch right away, so it never leaves a stale branch behind between runs. This is the updater tidying up after *itself* — it is a different mechanism from the repository-wide [[Automatically delete head branches|Deleting merged branches]] setting, which removes the head branch of *every* merged pull request. Either one keeps this branch from piling up; enabling both is harmless, as the branch is simply already gone by the time the other would act.
 
 ## 💬 Rebasing its pull request
 
-When the updater's pull request has fallen behind your default branch, ask for a rebase by writing a comment on it:
+When a pull request of the updater has fallen behind its base, ask for a rebase by writing a comment on it:
 
 ```text
 @ncmake-updater rebase
 ```
 
-The updater reacts with 👀 as soon as it picks the comment up, and with 🚀 when it is through. What happens in between is not a rebase in the git sense: the update job runs again against the current default branch, regenerates the workflows there and lets `create-pull-request` rebuild `ncmake/ci/workflow-update` from that base, which gets you to the same place.
+The updater reacts with 👀 as soon as it picks the comment up, and with 🚀 when it is through. What happens in between is not a rebase in the git sense: the update job runs again against the current base of that pull request, the default branch or the line, regenerates the workflows there and lets `create-pull-request` rebuild the branch from that base, which gets you to the same place.
 
 > [!IMPORTANT]
 > Use the comment instead of GitHub's **Update with rebase** button. That button, like a `git rebase` in the runner, pushes commits that no key has signed, so the pull request loses its verified status and a branch protection that requires signed commits blocks the merge. The command goes through the API, where the app signs again, so every commit stays verified.
