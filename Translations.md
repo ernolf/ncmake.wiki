@@ -144,7 +144,7 @@ node lib/l10n-lint.mjs --self-test
 
 ## 🌿 Maintenance lines
 
-The bot syncs a release line named after the app version, `stable0.7` for example, only when `.tx/backport` on `main` lists it, and that list then replaces the server's branch names. `make stable-branch` offers the pull request that adds the new branch ([[Releasing]] has the details). Once it is merged, `make l10n-check` checks the new line with the others, and the ruleset bypass for the bot has to cover the new branch as well.
+The bot syncs a release line named after the app version, `stable0.7` for example, only when `.tx/backport` on `main` lists it, and that list then replaces the server's branch names. `make stable-branch` offers the pull request that adds the new branch ([[Releasing]] has the details). Once it is merged, `make l10n-check` checks the new line with the others, and the ruleset bypass for the bot has to cover the new branch as well. When the line ends, `make stable-branch RETIRE=1` takes it off the list again.
 
 ## ❓ FAQ
 
