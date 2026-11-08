@@ -59,7 +59,7 @@ Every finding names what it is derived from. Where the build output does not set
 
 `build-audit` is kept to what the app itself can change:
 
-- **the toolchain the checkout is built with**, read from the config files and the declared packages
+- **the toolchain the checkout is built with**, read from the config files and the declared packages, each with the version the lock file resolves it to
 - **whether the build emits source maps**, without which nobody can say what the bundle consists of
 - **a page that arrives as one chunk**, which only a dynamic import in the source splits
 - **every package the source imports by its root**, with the names that import takes and what the build delivers of that package, because only a package that arrives in several modules has anything a per-module import could leave out
