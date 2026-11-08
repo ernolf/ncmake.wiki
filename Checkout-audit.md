@@ -131,18 +131,25 @@ Each runs in the build image of that minor, `ghcr.io/ernolf/ncmake-php:<minor>`,
 - `composer check-platform-reqs --no-dev`: whether every installed package, and the app's own `composer.json`, accepts this PHP
 - `php -l` over `appinfo/`, `lib/`, `templates/` and `vendor/`: whether every PHP file that ships parses on this PHP, and what this PHP reports as deprecated in it. The lint loads no extension, since a parse calls none, and sets no memory limit, since nothing executes. It runs as many PHP processes as the runtime has processors and, from PHP 8.3 on, lints 64 files per process
 
+Beside the runs, and without a container of its own, it reads every `require`, `require_once`, `include` and `include_once` of a shipped PHP file. A path that starts at `__DIR__` or `dirname(__FILE__)`, joined with string literals, names one file, and that file has to ship: it is resolved against the files `make stage` takes from the checkout, after `keep_extra` and `.nextcloudignore`. A `require` of a file the release leaves out stops every server that loads it. Three kinds of path are counted, not checked: one that leaves the app, such as the server's own `base.php`; a plain literal, which PHP looks up along `include_path`; and one built at run time, which only the server decides.
+
 The findings:
 
 - `[!]` a `<php max-version>` below the ceiling: a server on a newer PHP refuses to enable the app
 - `[!]` a `<php max-version>` above the ceiling of master: no server runs that PHP yet, so nobody has checked the app on it, and once a server allows it, it enables the app there. Like a `<nextcloud max-version>` above master in `consistency-audit`, the declaration is the finding, not a run that could not be checked
 - `[!]` a package, or the app, that requires a PHP the check ran on does not meet
 - `[!]` a shipped PHP file that does not parse
+- `[!]` a `require` or `include` with a fixed path whose file does not ship: ship it (`keep_extra` in `ncmake.mk`, or a line less in `.nextcloudignore`), or guard it with `is_file()`
 - `[!]` a PHP version that could not be checked, an image that could not be pulled for instance
 - `[i]` a deprecation or warning while parsing, grouped by package; `--details` lists every file
 - `[i]` an extension the build image lacks, which depends on how a server builds its PHP rather than on the app
 - `[i]` a file of a dev package in `vendor/`, which `make build` does not ship
 - `[i]` no `vendor/` and no `composer.lock`, so composer had nothing to check
+- `[i]` an include after an `is_file()`, `file_exists()` or `is_readable()` of the same path, which the app meant to be optional
+- `[i]` an include inside a package in `vendor/` whose file does not ship; it matters only if the app loads that file of the package
+- `[i]` an include of a file in `vendor/` before `make build` installed it
 - `[ok]` the PHP versions checked, and how many files parse on them
+- `[ok]` how many includes with a fixed path name a shipped file, and how many were counted, not checked
 
 The run ahead of master prepares the app; it does not show that a server runs it. Its findings carry a `php-next-` id and are named after the exact PHP, for example `8.6.0RC3`, and a `[!]` among them is reported as `[i]`, so they never change the exit code. A `php-next` finding states whether that PHP has a release yet, and `php-max-above-master` says the same, or that the `-next` image could not be run. A `-next` image whose PHP master already allows is reported as `php-next-none` and left out.
 
