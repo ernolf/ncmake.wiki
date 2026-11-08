@@ -25,6 +25,7 @@ An app states the same fact in several files, and each file is valid on its own.
 - the PHP floor in `info.xml` against `composer.json`. A lower floor in `info.xml` is a `[!]` finding: the server enables the app on a PHP below the composer floor, where the packages resolved for that floor may not run. A lower floor in `composer.json` is a note that names the version to raise it to, since the server does not enable the app below `min-version` and `make build` resolves `vendor/` on that floor or above
 - every PHP extension that `composer.json` or a package in `composer.lock` requires against the `<lib>` entries in `info.xml`, unless every maintained Nextcloud server requires it in its own `composer.json` or PHP has it built in
 - the Node version in `package.json` against `.nvmrc` and against the installed workflows
+- the scripts of `package.json` against the workflows under `.github/workflows/`, see [below](#-the-scripts-and-the-workflows)
 
 The second half is what a release needs and a checkout can be missing:
 
@@ -36,6 +37,19 @@ The second half is what a release needs and a checkout can be missing:
 - a licence stated the same way everywhere
 - a linter that a script calls while no configuration for it is in the tree
 - a directory the code reads at run time that the shipped file set leaves out: the PHP that ships reaches it through `__DIR__`, or the frontend through `linkTo` or `generateFilePath` with the app id. The build and the packing pass without it, and the app fails later, in the one code path that reads it. The report names the first place that reads each such directory and the `keep_extra` line in `ncmake.mk` that ships it. In an ncmake app it is a `[!]` finding; in any other app it is a note on what adopting ncmake would need, since such an app packs its own file set. The shipped file set is the one make hands in, `keep_extra` included; the analyser run without it leaves the check out and says so in an `[i]`
+
+### ⚙️ The scripts and the workflows
+
+A workflow names a script of `package.json` by its name, and nothing checks the two against each other until the job runs:
+
+| id | level | when |
+|---|---|---|
+| `workflow-script-missing` | `[!]` | a workflow runs `npm run <script>` (or `pnpm run`, `yarn run`, `npm test`) and `package.json` does not declare it. The job fails on every run, whatever the change. A call with `--if-present` is optional and not named |
+| `workflow-package-manager` | `[!]` | a workflow installs with `npm ci` while the lockfile is `pnpm-lock.yaml` or `yarn.lock`, or with another package manager than the one of the lockfile. The job then does not run on the tree the lockfile pins |
+| `script-without-workflow` | `[i]` | a script that a template of `make workflows-install` runs, such as `lint`, `stylelint` or `test`, while no installed workflow does. The finding names the template and `make workflows-install W=<template>` |
+| `script-names` | `[i]` | a script rebuilds on every change or makes a development build under another name than `watch` or `dev`, the names the [Developer Manual](https://docs.nextcloud.com/server/latest/developer_manual/digging_deeper/npm.html) gives them, such as `serve` or `build:dev` |
+
+The first two read every file under `.github/workflows/`, since GitHub runs them all. A template counts as installed when `.github/workflows/.ncmake-workflows.json` lists it or a file of its name is there. Which template runs which script is generated data of ncmake, `data/workflow-scripts.json`, read from the templates of [ncmake-workflows](https://github.com/ernolf/ncmake-workflows) and of [nextcloud/.github](https://github.com/nextcloud/.github/tree/master/workflow-templates); without it `script-without-workflow` says the scripts were not held against the templates.
 
 ### 🔗 The links of the App Store listing
 
