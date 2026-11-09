@@ -108,11 +108,17 @@ The release workflow ([[Workflows]]) reads the id out of the tag message and the
 
 The first three are the classes `Checker::verify()` itself reports. Any of them exits non-zero.
 
+The files of one of the first three classes below one top-level directory, or in the app root, are one finding:
+
+* it names the class, the directory and what the files have in common, and the console lists the first 10 paths
+* `FILE_MISSING` says when the signed paths lie outside [what ncmake ships](Building-and-packaging#-packaging-the-shipped-file-set): the signature was then made over another tree, such as a checkout with its build dependencies, while `make integrity-sign` signs the staged tree
+* a class with a single file below a directory names that file
+
 This makes build reproducibility a **release gate**: the hashes were taken over a tree built on your machine, so a runner build that does not reproduce it byte for byte fails here instead of shipping. Which is exactly the question `make build-verify` ([[Checkout audit]]) asks ahead of time, and why the tag's age is worth printing — lockfiles, `.nvmrc` and pinned images keep a build reproducible, and a tag that sat around for months is the plainest sign that it may no longer be.
 
 Who issued the certificate is checked only with `ROOT_CERT=<file>`. The server holds the certificate against its own `resources/codesigning/root.crt`, which ncmake does not carry, so the caller gives that file or another. Every certificate in it counts as a root, and the dates are not checked, as on the server. Without `ROOT_CERT` the last line says that the issuer was not checked.
 
-`JSON=<file>` writes the result to a file as well, for a report over many apps: the state — `valid`, `invalid`, or `unsigned` for a tree without `signature.json` — and one `[!]` finding per problem with its class and its path or detail. The exit code stays the same.
+`JSON=<file>` writes the result to a file as well, for a report over many apps: the state — `valid`, `invalid`, or `unsigned` for a tree without `signature.json` — and one `[!]` finding per problem or group with its class and its path, directory or detail; a group lists every path. The exit code stays the same.
 
 ## 🧹 The gist is dropped after publishing
 
