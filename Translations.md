@@ -63,7 +63,7 @@ Before the first sync, the Nextcloud translation team reviews the English source
 - **Each finding** names the string, the rules it breaks with their reason, the fix where a rule has one, and the file and line. The template points the strings of a `.vue` file and of `info.xml` at placeholder files, so `l10n-lint` locates every string in the sources itself: as the literal argument of a `t()` or `n()` call, or as the text of an element of `appinfo/info.xml`. A string it cannot locate is reported all the same, with that note.
 - **`FIX=1`** rewrites every string that has a fix, in the sources, and keeps the line breaks and escapes of the literal. `l10n/*.json` stays as it is: it comes from Transifex, and a changed source string is a new string there anyway. What has no automatic fix, a leading space or a missing plural form, stays a finding.
 
-`[!]` marks a `must` rule, which the review rejects, and makes the target exit 1. `[i]` marks a `should` rule, a style call. Without `FIX=1` it writes nothing into the checkout; the copy stays under `build/cache/l10n-lint/`. It needs podman or docker.
+`[!]` marks a `must` rule, which the review rejects, and makes the target exit 1. `[i]` marks a `should` rule, a call the guidelines leave open. Without `FIX=1` it writes nothing into the checkout; the copy stays under `build/cache/l10n-lint/`. It needs podman or docker.
 
 | Option | Effect |
 |---|---|
@@ -76,19 +76,21 @@ Before the first sync, the Nextcloud translation team reviews the English source
 
 The rules are not code. [`lib/l10n-rules.json`](https://github.com/ernolf/ncmake/blob/main/lib/l10n-rules.json) holds every rule as one entry, and the analyser `lib/l10n-lint.mjs` reads it and carries no rule of its own. The file comes with the analyser through the per-machine cache, so a rule merged in ncmake reaches every app with the next refresh.
 
-Today it holds R1 to R9, the [Dos and Don'ts](https://docs.nextcloud.com/server/latest/developer_manual/basics/translations.html#dos-and-don-ts) and [Correct plurals](https://docs.nextcloud.com/server/latest/developer_manual/basics/translations.html#correct-plurals) of the developer manual:
+Today it holds R1 to R11, the [Dos and Don'ts](https://docs.nextcloud.com/server/latest/developer_manual/basics/translations.html#dos-and-don-ts) and [Correct plurals](https://docs.nextcloud.com/server/latest/developer_manual/basics/translations.html#correct-plurals) of the developer manual:
 
 | Rule | Finds | Fix |
 |---|---|---|
 | R1 | `’` or `´` as an apostrophe inside a word | `'` |
-| R2 | three dots | `…` with a non-breaking space (U+00A0) before it |
+| R2 | three dots after a word, not `...` alone, at the start or inside a token such as `https://...` | `…` with a non-breaking space (U+00A0) before it |
 | R3 | a plain space before `…` | the non-breaking space |
-| R4 | `Don't`, `Won't` | `Do not`, `Will not` |
+| R4 | `Don't`, `Won't` | `Do not`, `Will not`; `Do Not`, `Will Not` before a capitalised word |
 | R5 | `Can not` | `Cannot` |
-| R6 | `id`, `ids`, but not the placeholder `{id}` | `ID`, `IDs` |
-| R7 | a leading or trailing space, mostly a concatenated string | none, one string with placeholders |
-| R8 | a varying number in `t()`: `%d`, `%n`, `{count}`, `{seconds}` and the like | none, `n()` with `%n` |
-| R9 | `n()` without `%n` in either form | none, `%n` or `t()` |
+| R6 | `id`, `ids`, but not the placeholder `{id}` and not in a URL, a path or a hyphenated name | `ID`, `IDs` |
+| R7 | a leading or trailing space or tab, mostly a concatenated string | none, one string with placeholders |
+| R8 | a varying number in `t()` that counts the word after it: `%d files`, `{count} files`, `{seconds}s`; not `Room {number}`, `Replies ({count})` or `Page {n} of {total}` | none, `n()` with `%n` |
+| R9 | `n()` without any placeholder in either form | none, `%n` or `t()` |
+| R10 | `n()` with another placeholder instead of `%n`, `should` | none |
+| R11 | a line break at the start or the end, `should` | none |
 
 ### One rule
 
@@ -111,13 +113,13 @@ Today it holds R1 to R9, the [Dos and Don'ts](https://docs.nextcloud.com/server/
 | Key | | Meaning |
 |---|---|---|
 | `id` | required | `R` and a number; a number is never reused |
-| `weight` | required | `must`: the review rejects it, `[!]`, exit 1; `should`: a style call, `[i]` |
+| `weight` | required | `must`: the review rejects it, `[!]`, exit 1; `should`: a call the guidelines leave open, `[i]` |
 | `source` | required | a key of `sources` at the top of the file, today `guidelines` and `plurals`; a new source is one more line there |
 | `note` | required | the reason, printed with every finding |
 | `match` | one of three | a regular expression (JavaScript, with the `u` flag) that finds the mistake |
 | `replace` | with `match` | the replacement, `$1` for a group; without it the rule only reports |
 | `patterns` | one of three | a list of `{ "match", "replace" }` for one rule with several spellings, as in R4 |
-| `require` | one of three | a regular expression the string has to contain; it is found when no form of the string does, as `%n` in R9 |
+| `require` | one of three | a regular expression the string has to contain; it is found when no form of the string does, as a placeholder in R9 |
 | `calls` | optional | `["t"]` or `["n"]`: only strings of `t()`, or only plurals of `n()`; without it both |
 | `examples` | required | at least one `{ "bad", "good" }`; `good` is required when the rule has a replacement |
 | `ok` | optional | strings the rule has to leave alone, for the edge cases |
