@@ -68,6 +68,8 @@ Each finding names the file, the line, the rule and the page of the rule, which 
 
 Findings of medium and high severity are `[!]` and exit 1, as they fail the workflow; low and informational ones are `[i]`. Each names the file and line, the severity and confidence zizmor gives it, and the page of the zizmor audit, which says how to fix the finding or how to ignore it. A finding the repository's configuration or an inline `# zizmor: ignore[...]` ignores is left out.
 
+Each finding also says whether its audit describes an attack or hardening, as the audit table `lib/actions-security-audits.json` of ncmake sorts every audit of the zizmor release. An attack is a path into the repository, its secrets or what it releases, such as a template injection or a dangerous trigger, and only it is security. Hardening narrows what a compromise elsewhere could reach, such as an action not pinned to a commit or a token scope broader than the job needs; it keeps its level and still fails the check. An audit the table does not know yet counts as an attack, and the smoke workflow of ncmake fails until it is sorted.
+
 ## 📦 Where the tools come from
 
 `make dev-init` fetches `mk/lint.mk` along with the other developer modules. Which release of a tool runs, and the digest it is checked against, is generated data of ncmake, `data/tools.json`, which the daily data update moves to the newest release of each tool ([[How ncmake understands your app]]). Offline before that file was first fetched, a target that needs a tool stops and says so.
@@ -98,7 +100,7 @@ With `RUNTIME=bare` the tools run on the host directly. An npm package whose `en
 | `ARGS=--persona=pedantic` | `lint-actions-security` | zizmor's code smells as well; `auditor` shows everything, `regular` is the default |
 | `SARIF=<file>` | `lint-actions-security` | the report as usual, and the findings as SARIF in `<file>`, for GitHub code scanning |
 
-Every finding of `lint-actions-security` in the JSON carries `"security": true`, because it says how a workflow can be attacked. The JSON and the SARIF file can lie outside the checkout; each is replaced only once it is complete, and a run that stops on an error writes neither.
+A finding of `lint-actions-security` carries `"security": true` in the JSON only when its audit describes an attack, see [What lint-actions-security checks](#-what-lint-actions-security-checks). The JSON and the SARIF file can lie outside the checkout; each is replaced only once it is complete, and a run that stops on an error writes neither.
 
 ## ❓ FAQ
 
