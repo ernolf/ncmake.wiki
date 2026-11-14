@@ -1,15 +1,16 @@
 # 🔎 Checkout audit
 
-Eight targets on the checkout itself, not on what it ships. `make consistency-audit` holds the statements the metadata makes against each other; `make build-verify` asks whether the build output committed to the repository comes from the source beside it; `make changelog-lint` asks whether the App Store finds this release in the changelog; `make php-compat` asks whether the app runs on the PHP versions its servers run it on; `make install-test` asks whether the packaged app installs and runs on a real server; `make deps-audit` asks whether a dependency that ships has a published vulnerability, or a licence the app cannot ship it under; `make php-audit` asks what the PHP source of the app has, and whether the server can load and run it the way the developer manual describes; `make secrets-audit` asks whether a key or a token is in what ships, or in the history.
+Nine targets on the checkout itself, not on what it ships. `make consistency-audit` holds the statements the metadata makes against each other; `make build-verify` asks whether the build output committed to the repository comes from the source beside it; `make changelog-lint` asks whether the App Store finds this release in the changelog; `make php-compat` asks whether the app runs on the PHP versions its servers run it on; `make install-test` asks whether the packaged app installs and runs on a real server; `make runtime-audit` asks whether its routes, commands, jobs and settings work there; `make deps-audit` asks whether a dependency that ships has a published vulnerability, or a licence the app cannot ship it under; `make php-audit` asks what the PHP source of the app has, and whether the server can load and run it the way the developer manual describes; `make secrets-audit` asks whether a key or a token is in what ships, or in the history.
 
 > [!TIP]
-> **TL;DR** — `make dev-init` once per machine, then `make consistency-audit` (a second, metadata only), `make build-verify` (minutes: it installs and builds the checkout twice, outside your app), `make changelog-lint` (a second; `make tag` runs it before its confirmation), `make php-compat` (after `make build`; it runs one build image per PHP version it checks, pulled on first use), `make install-test` (after `make build`; a minute per server, each an image of about 1.6 GB), `make deps-audit` (seconds; it asks the package managers' audits, so it needs the network), `make php-audit` (it parses the PHP source in the build image of the PHP floor; nothing of the app runs) and `make secrets-audit` (seconds; `make tag` and `make dist` run it on what ships). Each prints a verdict with findings; `ARGS="--details"` adds the tables where a target has them, `ARGS=--json` the machine-readable form, `make help-<target>` the full option list.
+> **TL;DR** — `make dev-init` once per machine, then `make consistency-audit` (a second, metadata only), `make build-verify` (minutes: it installs and builds the checkout twice, outside your app), `make changelog-lint` (a second; `make tag` runs it before its confirmation), `make php-compat` (after `make build`; it runs one build image per PHP version it checks, pulled on first use), `make install-test` (after `make build`; a minute per server, each an image of about 1.6 GB), `make runtime-audit` (after `make build`; minutes per server, on the same images), `make deps-audit` (seconds; it asks the package managers' audits, so it needs the network), `make php-audit` (it parses the PHP source in the build image of the PHP floor; nothing of the app runs) and `make secrets-audit` (seconds; `make tag` and `make dist` run it on what ships). Each prints a verdict with findings; `ARGS="--details"` adds the tables where a target has them, `ARGS=--json` the machine-readable form, `make help-<target>` the full option list.
 
 - [What consistency-audit checks](#-what-consistency-audit-checks)
 - [What build-verify does](#-what-build-verify-does)
 - [What changelog-lint checks](#-what-changelog-lint-checks)
 - [What php-compat checks](#-what-php-compat-checks)
 - [What install-test checks](#-what-install-test-checks)
+- [What runtime-audit checks](#-what-runtime-audit-checks)
 - [What deps-audit checks](#-what-deps-audit-checks)
 - [The licences of the dependencies](#-the-licences-of-the-dependencies)
 - [The licence table](#-the-licence-table)
@@ -193,6 +194,52 @@ On each server:
 | `[i]` | an entry of that level that does not name the app |
 
 The container publishes no port, the requests come from inside it, and it is removed after the run. What each run left stays in `build/install-test/<tag>/`: the output of `occ` and `cron.php`, the status of each request, `nextcloud.log` and the output of the web server. It exits 1 on a `[!]` finding. It needs podman or docker; `RUNTIME=bare` has no server to start.
+
+## 🧪 What runtime-audit checks
+
+Enabling an app proves that it installs. Its pages, endpoints, commands, jobs, setup checks and settings are loaded only when they are used. `runtime-audit` uses them on the same servers as `install-test`, and reads the log for each step.
+
+It runs `make php-audit` first. Its inventory has every route, command, background job, setup check, settings form and capability of the app. On each server, at log level 0:
+
+1. the staged app is copied into `custom_apps` and enabled; where it is a newer release of an app the server ships, the server asks for `occ upgrade`, and it runs
+2. every route is requested once without credentials, and once as a user, or as the admin where the route declares neither `NoAdminRequired` nor `PublicPage`
+3. every command the app adds runs with `--help`, every background job in the namespace of the app once with `occ background-job:execute --force-execute <id>`
+4. `occ setupchecks` runs, the settings pages of the app answer the admin, and the capabilities and a PROPFIND with `Depth: 1` are requested
+5. the app is disabled and enabled again
+
+Route parameters are not guessed. A parameter is filled from the defaults of the route, or from `runtime_params` in `ncmake.mk`:
+
+```make
+runtime_params = id=1 token=abc
+```
+
+A route with a parameter left over is not requested.
+
+| Finding | When |
+|---|---|
+| `[!]` `enable-failed` | `occ app:enable` fails |
+| `[!]` `upgrade-failed` | the `occ upgrade` the server asks for fails |
+| `[!]` `route-not-registered` | a route of the inventory is not in `occ router:list` |
+| `[!]` `route-server-error` | a route answers with a server error, or not at all |
+| `[!]` `controller-not-built` | the server cannot build what the controller of a route needs |
+| `[!]` `route-open` | a route without `PublicPage` answers 2xx without credentials |
+| `[!]` `command-not-registered`, `command-failed` | `occ` lists fewer new commands than `info.xml` has, or `--help` fails |
+| `[!]` `job-not-listed`, `job-failed` | a job of `info.xml` is not in `occ background-job:list`, or it fails |
+| `[!]` `setupcheck-not-listed`, `setupcheck-failed` | a setup check the app registers is not listed, or it throws |
+| `[!]` `settings-not-loaded`, `settings-failed` | a settings form of `info.xml` is not loaded, or its page answers no 200 |
+| `[!]` `capabilities-failed`, `dav-failed`, `repair-failed` | the capabilities, WebDAV, or disabling and enabling again fail |
+| `[!]` `log-errors` | an entry of level 3 or higher |
+| `[!]` `log-dirty-reads` | "dirty table reads": a read after a write in one request |
+| `[!]` `log-long-transaction` | a transaction that took longer than 1s |
+| `[!]` `log-deadlock` | a deadlock, or a locked database |
+| `[i]` `log-deprecations` | a PHP deprecation |
+| `[i]` `routes-skipped` | routes not requested for want of a parameter value |
+| `[i]` `capability-not-listed` | the app registers a capability, and no new key appears |
+| `[ok]` | nothing of the above |
+
+A log entry counts when its `app` field is the app, or a file or a class of its trace is. The finding names the step that logged it and the frame in the app. `route-open` carries `"security": true` in the JSON, like the findings of `php-audit`.
+
+The report has a table per server: each route with its status without credentials and as the user or the admin. It is written to `build/reports/runtime-audit.{txt,json}`; what each run left stays in `build/runtime-audit/<tag>/`. It exits 0 with findings. It needs podman or docker.
 
 ## 🛡️ What deps-audit checks
 
@@ -512,6 +559,8 @@ For `install-test`:
 | `ARGS=‑‑json` | the whole result, findings included, and nothing else |
 | `ARGS=‑‑help` | the analyser's own option list |
 
+`runtime-audit` takes the same `NC=`, `ARGS=--details`, `ARGS=--json` and `ARGS=--help`.
+
 ```sh
 make consistency-audit
 make build-verify ARGS="--details"
@@ -522,12 +571,13 @@ make consistency-audit JSON=audit.json
 make build && make php-compat PHP=all
 make build && make php-compat NEXT=1
 make build && make install-test NC=all
+make build && make runtime-audit NC=master
 make deps-audit ARGS="--details"
 make php-audit ARGS="--details"
 make secrets-audit SCOPE=history COMMITS=main..HEAD
 ```
 
-Each of the eight targets takes `JSON=<file>`, which writes the JSON of `ARGS=--json` to `<file>` as well, from the same run, and the report is printed as without it. The file can lie outside the app; it is replaced once the run is complete, and a run that stops on an error writes none.
+Each of the nine targets takes `JSON=<file>`, which writes the JSON of `ARGS=--json` to `<file>` as well, from the same run, and the report is printed as without it. The file can lie outside the app; it is replaced once the run is complete, and a run that stops on an error writes none.
 
 `--keep` and the build logs only survive with `RUNTIME=bare` and Node on the host: in a container the scratch tree lives in the container's own `/tmp` and goes with it.
 
