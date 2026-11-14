@@ -57,6 +57,7 @@ make php-compat          # does it run on the PHP its servers run (after make bu
 make install-test        # does the package install and run on a real server (after make build)
 make build-verify        # does the committed build output come from the source beside it
 make deps-audit          # does a dependency that ships have a known vulnerability or the wrong licence
+make php-audit           # what the PHP source has, and can the server load and run it as the manual describes
 make secrets-audit       # is a key or a token in what ships, or in the history
 make bundle-report       # what a browser loads per page
 make build-audit         # what in the checkout makes it that size

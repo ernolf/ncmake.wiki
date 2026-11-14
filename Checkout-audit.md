@@ -1,9 +1,9 @@
 # 🔎 Checkout audit
 
-Seven targets on the checkout itself, not on what it ships. `make consistency-audit` holds the statements the metadata makes against each other; `make build-verify` asks whether the build output committed to the repository comes from the source beside it; `make changelog-lint` asks whether the App Store finds this release in the changelog; `make php-compat` asks whether the app runs on the PHP versions its servers run it on; `make install-test` asks whether the packaged app installs and runs on a real server; `make deps-audit` asks whether a dependency that ships has a published vulnerability, or a licence the app cannot ship it under; `make secrets-audit` asks whether a key or a token is in what ships, or in the history.
+Eight targets on the checkout itself, not on what it ships. `make consistency-audit` holds the statements the metadata makes against each other; `make build-verify` asks whether the build output committed to the repository comes from the source beside it; `make changelog-lint` asks whether the App Store finds this release in the changelog; `make php-compat` asks whether the app runs on the PHP versions its servers run it on; `make install-test` asks whether the packaged app installs and runs on a real server; `make deps-audit` asks whether a dependency that ships has a published vulnerability, or a licence the app cannot ship it under; `make php-audit` asks what the PHP source of the app has, and whether the server can load and run it the way the developer manual describes; `make secrets-audit` asks whether a key or a token is in what ships, or in the history.
 
 > [!TIP]
-> **TL;DR** — `make dev-init` once per machine, then `make consistency-audit` (a second, metadata only), `make build-verify` (minutes: it installs and builds the checkout twice, outside your app), `make changelog-lint` (a second; `make tag` runs it before its confirmation), `make php-compat` (after `make build`; it runs one build image per PHP version it checks, pulled on first use), `make install-test` (after `make build`; a minute per server, each an image of about 1.6 GB), `make deps-audit` (seconds; it asks the package managers' audits, so it needs the network) and `make secrets-audit` (seconds; `make tag` and `make dist` run it on what ships). Each prints a verdict with findings; `ARGS="--details"` adds the tables where a target has them, `ARGS=--json` the machine-readable form, `make help-<target>` the full option list.
+> **TL;DR** — `make dev-init` once per machine, then `make consistency-audit` (a second, metadata only), `make build-verify` (minutes: it installs and builds the checkout twice, outside your app), `make changelog-lint` (a second; `make tag` runs it before its confirmation), `make php-compat` (after `make build`; it runs one build image per PHP version it checks, pulled on first use), `make install-test` (after `make build`; a minute per server, each an image of about 1.6 GB), `make deps-audit` (seconds; it asks the package managers' audits, so it needs the network), `make php-audit` (it parses the PHP source in the build image of the PHP floor; nothing of the app runs) and `make secrets-audit` (seconds; `make tag` and `make dist` run it on what ships). Each prints a verdict with findings; `ARGS="--details"` adds the tables where a target has them, `ARGS=--json` the machine-readable form, `make help-<target>` the full option list.
 
 - [What consistency-audit checks](#-what-consistency-audit-checks)
 - [What build-verify does](#-what-build-verify-does)
@@ -13,6 +13,7 @@ Seven targets on the checkout itself, not on what it ships. `make consistency-au
 - [What deps-audit checks](#-what-deps-audit-checks)
 - [The licences of the dependencies](#-the-licences-of-the-dependencies)
 - [The licence table](#-the-licence-table)
+- [What php-audit checks](#-what-php-audit-checks)
 - [What secrets-audit checks](#-what-secrets-audit-checks)
 - [Options](#-options)
 - [Where the analysers live](#-where-the-analysers-live)
@@ -263,6 +264,58 @@ Ids are matched regardless of case, as SPDX does, and an exception after `WITH` 
 
 Every example is tested before an app is judged, and an example that does not hold stops the run. `make deps-audit ARGS=--self-test` tests the examples and nothing else, and holds every id of the table against the SPDX licence list, `data/spdx-licenses.json` of ncmake: an id in `groups`, `non-free` or the targets of `aliases` has to be on it, unless `not-spdx` names it, and then it must not be. The keys of `aliases` are left out, they are the ids that are not SPDX or no longer are. The smoke workflow of ncmake runs it on every pull request, so a change to the table carries the examples that show it, and a typo in an id does not leave a licence without a verdict.
 
+## 🐘 What php-audit checks
+
+The developer manual of Nextcloud says how the server loads the classes of an app, what an app may call and where it registers what it has. `php-audit` reads the PHP source and says where the app does it another way. Every PHP file in `appinfo/`, `lib/` and `templates/` is parsed with [nikic/php-parser](https://github.com/nikic/PHP-Parser) in the build image of the PHP floor; nothing of the app runs.
+
+The report starts with an inventory, `"inventory"` in the JSON:
+
+- the classes of the app, with what each extends and implements
+- what `Application::register()` registers with `IRegistrationContext`
+- what `info.xml` names: background jobs, settings, commands, DAV plugins, repair steps, navigation and the like
+- the background jobs, with their kind (timed, queued), interval, time sensitivity and, for a timed one, whether `info.xml` lists it
+
+Then the findings:
+
+| Finding | What it says |
+|---|---|
+| `[!]` `autoloader-generic` | no `composer/autoload.php`: the server registers its generic loader and looks every class up in the file system. The finding names the `composer/composer.json` that makes `composer dump-autoload` write one with a class map |
+| `[!]` `autoloader-not-optimized` | `composer/autoload.php` without `config.optimize-autoloader`, so without a class map |
+| `[!]` `autoloader-authoritative` | an autoloader optimized beyond level 1, which breaks the upgrade of the app |
+| `[!]` `autoloader-app-namespace` | `autoload.psr-4` does not map the namespace of the app to `lib/` |
+| `[!]` `autoloader-not-shipped` | `composer/autoload.php` requires a `vendor/autoload.php` that is neither committed nor written by the build |
+| `[!]` `namespace-mismatch` | a class in `lib/` whose name does not follow PSR-4 below the app namespace |
+| `[!]` `psr-0` | a `psr-0` autoload entry |
+| `[!]` `vendor-shadows-server` | a package in `vendor/` that the server ships itself in a declared major. Without an installed `vendor/` the packages come from `composer.lock` |
+| `[i]` `dev-tools-in-root` | development tools in `require-dev` of the root instead of a `vendor-bin/` per tool |
+| `[!]` `private-api` | `OC\` and `OC_` classes and `OC::$server`: only `OCP` and `NCU` are public |
+| `[!]` `implements-consumable` | a class implements or extends what the public API marks `#[Consumable]` |
+| `[!]` `ilogger-methods` | the logging methods of `OCP\ILogger`, where a declared major no longer has them |
+| `[!]` `info-xml-class-missing`, `info-xml-class-wrong-type` | a class `info.xml` names is not in the app, or is not what the server expects in that place |
+| `[!]` `setup-check-wrong-type` | `registerSetupCheck()` is given a class that is no setup check |
+| `[!]` `repair-expensive-step` | a repair step that implements `IRepairStepExpensive` outside `<post-migration>` |
+| `[!]` `job-execute` | a background job overrides `execute()` |
+| `[!]` `install-php` | `appinfo/install.php` or `appinfo/update.php` |
+| `[!]` `dav-without-preload` | a DAV plugin listens to `propFind` and not to `preloadCollection` |
+| `[!]` `display-name-lookup` | a user loaded with `IUserManager::get()` only for the display name |
+| `[!]` `boot-listener` | `boot()` registers a listener or takes a service from the container |
+| `[i]` `transaction-manual` | transactions opened and closed by hand, where `TTransactional` has `atomic()` |
+| `[i]` `job-time-sensitivity` | a timed job that does not say whether it is time sensitive |
+| `[i]` `time-direct` | `time()` or `new DateTime()` in `lib/` instead of `ITimeFactory` |
+| `[i]` `config-without-lexicon` | app config read and written without a config lexicon |
+| `[!]` `http-client-direct` | an outgoing HTTP request past `OCP\Http\Client\IClientService`: curl, Guzzle or a stream to a URL |
+| `[ok]` | nothing of the above |
+
+**What the server has in which major** is not written into ncmake. It is read from the package `nextcloud/ocp` and from `composer.lock` of `nextcloud/3rdparty`, per major, into `data/nextcloud-ocp.json` and `data/nextcloud-3rdparty.json` of ncmake. A finding that depends on a major is held against the range `info.xml` declares and names the major the data has: "which Nextcloud 30 is the last major to have".
+
+**What it cannot tell.** A class is judged by what it extends only where all of that is a class of the app, of the public API or of PHP. An interval given as a class constant is not resolved and stays empty in the inventory. A class of another app is not counted as private API. A file that does not parse is named in the report and left out of the audit.
+
+`http-client-direct` carries `"security": true` in the JSON, like the vulnerability findings of `deps-audit`.
+
+The parser is the release `data/tools.json` of ncmake names, the tarball of the commit Packagist records for it. It is fetched once into `tools/` of the ncmake cache and mounted read-only into the container. Nothing is installed into the app, and no `composer.json` or `composer.lock` changes.
+
+The report is written to `build/reports/php-audit.txt` and `build/reports/php-audit.json`, and what the PHP half read stays in `build/php-audit`. The exit code is 0 with or without findings, and 2 when the run could not be carried out.
+
 ## 🔑 What secrets-audit checks
 
 A private key, an API token or an `.env` file committed to an app repository is public as soon as it is pushed. It stays in the history after a later commit removes it, and when it sits in the shipped file set, in a vendor package or under `keep_extra` for instance, it is in every tarball on the App Store as well. `secrets-audit` runs [gitleaks](https://github.com/gitleaks/gitleaks) in two scopes:
@@ -406,6 +459,15 @@ For `deps-audit`:
 | `‑‑self-test` | the licence table against its examples and its ids against the SPDX licence list, and nothing else |
 | `‑‑help` | the analyser's own option list |
 
+For `php-audit`:
+
+| `ARGS` | What it does |
+|---|---|
+| *(none)* | the inventory and the findings |
+| `‑‑details` | every place of a finding, not the first three |
+| `‑‑json` | the whole result, inventory and findings, and nothing else |
+| `‑‑help` | the analyser's own option list |
+
 For `secrets-audit`:
 
 | | What it does |
@@ -444,10 +506,11 @@ make build && make php-compat PHP=all
 make build && make php-compat NEXT=1
 make build && make install-test NC=all
 make deps-audit ARGS="--details"
+make php-audit ARGS="--details"
 make secrets-audit SCOPE=history COMMITS=main..HEAD
 ```
 
-Each of the seven targets takes `JSON=<file>`, which writes the JSON of `ARGS=--json` to `<file>` as well, from the same run, and the report is printed as without it. The file can lie outside the app; it is replaced once the run is complete, and a run that stops on an error writes none.
+Each of the eight targets takes `JSON=<file>`, which writes the JSON of `ARGS=--json` to `<file>` as well, from the same run, and the report is printed as without it. The file can lie outside the app; it is replaced once the run is complete, and a run that stops on an error writes none.
 
 `--keep` and the build logs only survive with `RUNTIME=bare` and Node on the host: in a container the scratch tree lives in the container's own `/tmp` and goes with it.
 
@@ -457,7 +520,7 @@ Only the app itself is mounted into the container, so auditing a checkout outsid
 
 `make dev-init` fetches `mk/audit.mk` along with the other **developer modules**, so someone who only clones your app to build it never sees these targets.
 
-The analysers are dependency-free ESM files and share the report core with the [[Bundle analysis]], so findings read the same way everywhere. They live in the per-machine ncmake cache, are fetched on first use and refreshed on the same TTL and ETag terms as the modules, and are mounted read-only at `/ncmake` into the throwaway Node container. The fetch happens only when one of the targets is on the command line, so no other target in any app pays for it. `php-compat` runs its PHP versions in the build images of ncmake and hands only their output to the analyser, and `deps-audit` runs its composer half, `lib/deps-audit.php`, in the build image of the PHP floor in the same way. `secrets-audit` gets the gitleaks binary mounted beside it, as `lint-actions-security` gets zizmor.
+The analysers are dependency-free ESM files and share the report core with the [[Bundle analysis]], so findings read the same way everywhere. They live in the per-machine ncmake cache, are fetched on first use and refreshed on the same TTL and ETag terms as the modules, and are mounted read-only at `/ncmake` into the throwaway Node container. The fetch happens only when one of the targets is on the command line, so no other target in any app pays for it. `php-compat` runs its PHP versions in the build images of ncmake and hands only their output to the analyser, and `deps-audit` runs its composer half, `lib/deps-audit.php`, in the build image of the PHP floor in the same way. `php-audit` runs its parser half, `lib/php-audit.php`, there as well, with nikic/php-parser mounted read-only beside it. `secrets-audit` gets the gitleaks binary mounted beside it, as `lint-actions-security` gets zizmor.
 
 ## ❓ FAQ
 
@@ -467,4 +530,4 @@ The analysers are dependency-free ESM files and share the report core with the [
 
 **A file is named as not reproducible. Is that my bug?** Not necessarily: a build that writes a timestamp or an unstable order into its output differs from itself. The verifier names such a file and passes no verdict on it, because nothing can be concluded from a build that does not reproduce.
 
-**Can CI run them?** `consistency-audit` and `changelog-lint` cost a second, and all `consistency-audit` reads from the network is one `HEAD` per link of `info.xml`, besides the generated data of ncmake, which is cached like the analyser, so they are cheap anywhere. `NO_NETWORK=1` leaves the links out where a runner should not reach them. `build-verify` installs and builds twice, so it belongs in a job that is allowed to take minutes. `consistency-audit` and `build-verify` are reporting targets, not gates: use `ARGS=--json` for a machine-readable result, or `JSON=<file>` to get it beside the report from the same run. After a `make build` in the same job, `ARGS=--fresh` tells `build-verify` so, and where that output matches its first build, the second build does not run. `changelog-lint` exits 1 on a `[!]` finding, so its job fails where the App Store would publish the release without its changelog; made a required check, that failure holds the merge back. `php-compat` needs the network for the images, and runs one image per PHP version; it exits 1 on a `[!]` finding as well, so it fits a job after `make build`. `deps-audit` exits 0 with findings; the jobs that gate on it, for advisories and for licences, read `build/reports/deps-audit.json`. Where the job log is public, `NO_ADVISORIES=1` keeps the vulnerabilities out of it. `secrets-audit` reads no network and takes seconds; `SCOPE=history COMMITS=<base>..<head>` checks what a pull request adds.
+**Can CI run them?** `consistency-audit` and `changelog-lint` cost a second, and all `consistency-audit` reads from the network is one `HEAD` per link of `info.xml`, besides the generated data of ncmake, which is cached like the analyser, so they are cheap anywhere. `NO_NETWORK=1` leaves the links out where a runner should not reach them. `build-verify` installs and builds twice, so it belongs in a job that is allowed to take minutes. `consistency-audit` and `build-verify` are reporting targets, not gates: use `ARGS=--json` for a machine-readable result, or `JSON=<file>` to get it beside the report from the same run. After a `make build` in the same job, `ARGS=--fresh` tells `build-verify` so, and where that output matches its first build, the second build does not run. `changelog-lint` exits 1 on a `[!]` finding, so its job fails where the App Store would publish the release without its changelog; made a required check, that failure holds the merge back. `php-compat` needs the network for the images, and runs one image per PHP version; it exits 1 on a `[!]` finding as well, so it fits a job after `make build`. `deps-audit` exits 0 with findings; the jobs that gate on it, for advisories and for licences, read `build/reports/deps-audit.json`. Where the job log is public, `NO_ADVISORIES=1` keeps the vulnerabilities out of it. `php-audit` exits 0 with findings as well and writes `build/reports/php-audit.json`; it needs the network once per machine, for the parser. `secrets-audit` reads no network and takes seconds; `SCOPE=history COMMITS=<base>..<head>` checks what a pull request adds.
