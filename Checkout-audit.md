@@ -1,14 +1,15 @@
 # 🔎 Checkout audit
 
-Six targets on the checkout itself, not on what it ships. `make consistency-audit` holds the statements the metadata makes against each other; `make build-verify` asks whether the build output committed to the repository comes from the source beside it; `make changelog-lint` asks whether the App Store finds this release in the changelog; `make php-compat` asks whether the app runs on the PHP versions its servers run it on; `make deps-audit` asks whether a dependency that ships has a published vulnerability, or a licence the app cannot ship it under; `make secrets-audit` asks whether a key or a token is in what ships, or in the history.
+Seven targets on the checkout itself, not on what it ships. `make consistency-audit` holds the statements the metadata makes against each other; `make build-verify` asks whether the build output committed to the repository comes from the source beside it; `make changelog-lint` asks whether the App Store finds this release in the changelog; `make php-compat` asks whether the app runs on the PHP versions its servers run it on; `make install-test` asks whether the packaged app installs and runs on a real server; `make deps-audit` asks whether a dependency that ships has a published vulnerability, or a licence the app cannot ship it under; `make secrets-audit` asks whether a key or a token is in what ships, or in the history.
 
 > [!TIP]
-> **TL;DR** — `make dev-init` once per machine, then `make consistency-audit` (a second, metadata only), `make build-verify` (minutes: it installs and builds the checkout twice, outside your app), `make changelog-lint` (a second; `make tag` runs it before its confirmation), `make php-compat` (after `make build`; it runs one build image per PHP version it checks, pulled on first use) `make deps-audit` (seconds; it asks the package managers' audits, so it needs the network) and `make secrets-audit` (seconds; `make tag` and `make dist` run it on what ships). Each prints a verdict with findings; `ARGS="--details"` adds the tables where a target has them, `ARGS=--json` the machine-readable form, `make help-<target>` the full option list.
+> **TL;DR** — `make dev-init` once per machine, then `make consistency-audit` (a second, metadata only), `make build-verify` (minutes: it installs and builds the checkout twice, outside your app), `make changelog-lint` (a second; `make tag` runs it before its confirmation), `make php-compat` (after `make build`; it runs one build image per PHP version it checks, pulled on first use), `make install-test` (after `make build`; a minute per server, each an image of about 1.6 GB), `make deps-audit` (seconds; it asks the package managers' audits, so it needs the network) and `make secrets-audit` (seconds; `make tag` and `make dist` run it on what ships). Each prints a verdict with findings; `ARGS="--details"` adds the tables where a target has them, `ARGS=--json` the machine-readable form, `make help-<target>` the full option list.
 
 - [What consistency-audit checks](#-what-consistency-audit-checks)
 - [What build-verify does](#-what-build-verify-does)
 - [What changelog-lint checks](#-what-changelog-lint-checks)
 - [What php-compat checks](#-what-php-compat-checks)
+- [What install-test checks](#-what-install-test-checks)
 - [What deps-audit checks](#-what-deps-audit-checks)
 - [The licences of the dependencies](#-the-licences-of-the-dependencies)
 - [The licence table](#-the-licence-table)
@@ -168,6 +169,29 @@ The findings:
 The run ahead of master prepares the app; it does not show that a server runs it. Its findings carry a `php-next-` id and are named after the exact PHP, for example `8.6.0RC3`, and a `[!]` among them is reported as `[i]`, so they never change the exit code. A `php-next` finding states whether that PHP has a release yet, and `php-max-above-master` says the same, or that the `-next` image could not be run. A `-next` image whose PHP master already allows is reported as `php-next-none` and left out.
 
 It reads what is installed, so run it after `make build`: then `vendor/` holds what ships. Without `vendor/`, composer reads `composer.lock`, and only the files of the app are linted. The output of each run stays in `build/php-compat/<minor>`, that of the run ahead of master in `build/php-compat/next`. It exits 1 on a `[!]` finding, so a CI job that runs it after `make build` fails on it. With `RUNTIME=bare` it runs on the PHP of the host, once per minor, and says that it did; the run ahead of master needs its image, so it is left out, and the output says so.
+
+## 🧪 What install-test checks
+
+Every other check reads the checkout. None of them shows what happens when a server loads the package: an app that ships without a file it requires, a `vendor/` left out of the tarball for example, enables without a word and logs an error on every request. `install-test` installs what `make dist` packs on a real server and reads the log of that server.
+
+The server is an image, `ghcr.io/ernolf/ncmake-server:<major>`, published by [ncmake-images](https://github.com/ernolf/ncmake-images) for every maintained major and for master: the release tarball of the major, or the daily one of master, installed on SQLite, on the newest PHP the major runs on. Two servers run, the lowest and the highest major of `<nextcloud min-version>` and `max-version` that an image exists for. Declared majors below the lowest image are named, not installed.
+
+On each server:
+
+1. the staged app is copied into `custom_apps` and enabled with `occ app:enable`
+2. the server answers requests as its admin: the login page, the dashboard, the files app, the user and admin settings, the page of the app, the OCS capabilities and WebDAV
+3. `cron.php` runs once
+4. `nextcloud.log` is read
+
+| Finding | When |
+|---|---|
+| `[!]` | `occ app:enable` fails, or the app is not enabled afterwards |
+| `[!]` | a request is answered with a server error (5xx) |
+| `[!]` | `cron.php` fails |
+| `[!]` | the log has an entry of level 3 (error) or higher that names the app: logged for it, or with a path in `custom_apps/<app id>/` |
+| `[i]` | an entry of that level that does not name the app |
+
+The container publishes no port, the requests come from inside it, and it is removed after the run. What each run left stays in `build/install-test/<tag>/`: the output of `occ` and `cron.php`, the status of each request, `nextcloud.log` and the output of the web server. It exits 1 on a `[!]` finding. It needs podman or docker; `RUNTIME=bare` has no server to start.
 
 ## 🛡️ What deps-audit checks
 
@@ -398,6 +422,17 @@ For `secrets-audit`:
 | `ARGS=‑‑self-test` | the gitleaks rules the analyser names against those of gitleaks, and nothing else |
 | `ARGS=‑‑help` | the analyser's own option list |
 
+For `install-test`:
+
+| | What it does |
+|---|---|
+| *(none)* | the lowest and the highest major an image exists for |
+| `NC=all` | every major in between too |
+| `NC="34 master"` | the servers it names |
+| `ARGS=‑‑details` | every log entry behind the findings |
+| `ARGS=‑‑json` | the whole result, findings included, and nothing else |
+| `ARGS=‑‑help` | the analyser's own option list |
+
 ```sh
 make consistency-audit
 make build-verify ARGS="--details"
@@ -407,11 +442,12 @@ make build && make build-verify ARGS=--fresh
 make consistency-audit JSON=audit.json
 make build && make php-compat PHP=all
 make build && make php-compat NEXT=1
+make build && make install-test NC=all
 make deps-audit ARGS="--details"
 make secrets-audit SCOPE=history COMMITS=main..HEAD
 ```
 
-Each of the six targets takes `JSON=<file>`, which writes the JSON of `ARGS=--json` to `<file>` as well, from the same run, and the report is printed as without it. The file can lie outside the app; it is replaced once the run is complete, and a run that stops on an error writes none.
+Each of the seven targets takes `JSON=<file>`, which writes the JSON of `ARGS=--json` to `<file>` as well, from the same run, and the report is printed as without it. The file can lie outside the app; it is replaced once the run is complete, and a run that stops on an error writes none.
 
 `--keep` and the build logs only survive with `RUNTIME=bare` and Node on the host: in a container the scratch tree lives in the container's own `/tmp` and goes with it.
 
