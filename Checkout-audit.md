@@ -274,6 +274,7 @@ The report starts with an inventory, `"inventory"` in the JSON:
 - what `Application::register()` registers with `IRegistrationContext`
 - what `info.xml` names: background jobs, settings, commands, DAV plugins, repair steps, navigation and the like
 - the background jobs, with their kind (timed, queued), interval, time sensitivity and, for a timed one, whether `info.xml` lists it
+- the endpoints, which the report prints as a table: every route with verb, path, kind, controller method, access and OpenAPI scope, then the DAV plugins and the capabilities
 
 Then the findings:
 
@@ -304,13 +305,29 @@ Then the findings:
 | `[i]` `time-direct` | `time()` or `new DateTime()` in `lib/` instead of `ITimeFactory` |
 | `[i]` `config-without-lexicon` | app config read and written without a config lexicon |
 | `[!]` `http-client-direct` | an outgoing HTTP request past `OCP\Http\Client\IClientService`: curl, Guzzle or a stream to a URL |
+| `[!]` `route-target-missing` | a route names a controller class or a method that is not there, or a method that is not public |
+| `[!]` `route-duplicate` | one verb and path, or one route name, declared twice. Routes that their `requirements` tell apart are two routes |
+| `[!]` `route-unreferenced` | a route outside OCS that nothing in the app calls |
+| `[i]` `ocs-unreferenced` | the same for an OCS route, which is there for clients outside the app |
+| `[!]` `frontend-url-without-route` | the frontend or a template builds a URL below `/apps/<id>/` that no route matches |
+| `[i]` `controller-method-unrouted` | a public method of a controller that no route reaches |
+| `[!]` `csrf-off-state-changing` | `NoCSRFRequired` on a route outside OCS for POST, PUT, PATCH or DELETE |
+| `[i]` `public-without-rate-limit` | `PublicPage` with neither `AnonRateLimit` nor `BruteForceProtection` |
+| `[i]` `annotations-only` | access declared by a docblock annotation only, where every declared major has the attribute |
+| `[!]` `openapi-drift` | an OCS route that is not in `openapi*.json`, or an operation there that no route provides |
+| `[i]` `openapi-missing` | OCS routes and no `openapi.json` |
+| `[i]` `routes-unreadable` | routes that are no constants in the source. The inventory lacks them, and the findings that need every route are left out |
 | `[ok]` | nothing of the above |
+
+**The endpoints** are read, not requested. A route of `appinfo/routes.php` (also `resources`, and what `registerRoutes()` is given) and of the attributes `#[Route]`, `#[FrontpageRoute]` and `#[ApiRoute]` is built the way the route parser of the server builds it: name, path and controller method. The access column has what that method declares: `NoAdminRequired`, `PublicPage`, `NoCSRFRequired`, `NoTwoFactorRequired`, `UserRateLimit`, `AnonRateLimit`, `BruteForceProtection`. A docblock annotation shows as `@<name>`.
+
+A route counts as called when its name or its path is in the PHP source, the templates, the navigation of `info.xml` or the frontend source, `src/` or else `js/`. Where the frontend puts the path of the app and the rest of a URL together at run time, every text there that reads like a path below the app counts.
 
 **What the server has in which major** is not written into ncmake. It is read from the package `nextcloud/ocp` and from `composer.lock` of `nextcloud/3rdparty`, per major, into `data/nextcloud-ocp.json` and `data/nextcloud-3rdparty.json` of ncmake. A finding that depends on a major is held against the range `info.xml` declares and names the major the data has: "which Nextcloud 30 is the last major to have".
 
 **What it cannot tell.** A class is judged by what it extends only where all of that is a class of the app, of the public API or of PHP. An interval given as a class constant is not resolved and stays empty in the inventory. A class of another app is not counted as private API. A file that does not parse is named in the report and left out of the audit.
 
-`http-client-direct` carries `"security": true` in the JSON, like the vulnerability findings of `deps-audit`.
+`http-client-direct`, `csrf-off-state-changing`, `public-without-rate-limit` and `annotations-only` carry `"security": true` in the JSON, like the vulnerability findings of `deps-audit`.
 
 The parser is the release `data/tools.json` of ncmake names, the tarball of the commit Packagist records for it. It is fetched once into `tools/` of the ncmake cache and mounted read-only into the container. Nothing is installed into the app, and no `composer.json` or `composer.lock` changes.
 
