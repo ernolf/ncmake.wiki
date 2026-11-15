@@ -241,7 +241,7 @@ A route with a parameter left over is not requested.
 
 A log entry counts when its `app` field is the app, or a file or a class of its trace is. The finding names the step that logged it and the frame in the app. `route-open` carries `"security": true` in the JSON, like the findings of `php-audit`.
 
-The report has a table per server: each route with its status without credentials and as the user or the admin. It is written to `build/reports/runtime-audit.{txt,json}`; what each run left stays in `build/runtime-audit/<tag>/`. It exits 0 with findings. It needs podman or docker.
+The report has a table per server: each route with its status without credentials and as the user or the admin. The JSON holds per server, under `"runs"`, each route it requested with verb, path, the controller it calls (`"target"`), the user, whether it is a public page, both statuses, whether the server registers it and its log entries, and every step with its result and log entries; `"skipped"` holds the routes not requested, each with verb, path, `"target"`, `"public"` and the parameters `"missing"` a value. It is written to `build/reports/runtime-audit.{txt,json}`; what each run left stays in `build/runtime-audit/<tag>/`. It exits 0 with findings. It needs podman or docker.
 
 ## ⏱️ What profile measures
 
