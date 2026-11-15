@@ -266,13 +266,14 @@ What counts are the queries, the cache operations and the events of each request
 
 | Finding | When |
 |---|---|
-| `[!]` `queries-added` | the app adds queries to a request that is not its own; the finding shows the SQL and the frame of the app in the backtrace |
+| `[!]` `queries-added` | the app adds queries to a request that is not its own, at least one with a frame of the app in the backtrace; the finding shows the SQL and that frame |
 | `[!]` `status-changed` | a request that is not the app's answers otherwise with the app |
 | `[!]` `query-duplicate` | a request runs the same query with the same parameters twice, from the app |
 | `[!]` `query-repeated` | a request runs the same query with 5 or more different parameters, from the app |
-| `[!]` `queries-added-since` | a request has more queries than with the previous release |
+| `[!]` `queries-added-since` | a request has more queries than with the previous release, with a frame of the app |
 | `[!]` `server-not-run`, `server-stopped`, `enable-failed` | the server did not start, did not reach Redis, or the app does not enable |
 | `[!]` `requests-odd` | `profile_requests` is no list of `<VERB> <path>` pairs |
+| `[i]` `queries-shifted`, `queries-shifted-since` | a request has more queries, none with a frame of the app: the server runs them in another request once the app is enabled, as with a lazy load of its config, and that request shows fewer |
 | `[i]` `cache-added` | the app adds cache operations to a request that is not its own |
 | `[i]` `previous-none`, `previous-not-enabled` | no previous release, or it does not enable on this server |
 | `[i]` `routes-skipped`, `routes-not-get` | routes not measured: a parameter without a value, or no GET |
