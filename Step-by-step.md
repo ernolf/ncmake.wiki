@@ -56,6 +56,7 @@ make consistency-audit   # do the metadata files agree with each other
 make php-compat          # does it run on the PHP its servers run (after make build)
 make install-test        # does the package install and run on a real server (after make build)
 make runtime-audit       # do its routes, commands and jobs work there (after make build)
+make profile             # what does it cost the requests of that server (after make build)
 make build-verify        # does the committed build output come from the source beside it
 make deps-audit          # does a dependency that ships have a known vulnerability or the wrong licence
 make php-audit           # what the PHP source has, and can the server load and run it as the manual describes

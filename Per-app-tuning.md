@@ -40,8 +40,11 @@ Set on the command line (`make build RUNTIME=bare`), in the environment, or pers
 | `PHP` | `max` | `max` → `analysis_image`, `min` → `php_image` (build floor); `make build` forces `min` |
 | `node_image` | `ghcr.io/ernolf/ncmake-node:latest`, with the Node line `engines.node` picks mounted at `/usr/local` | the image npm runs in; set to another image, it runs as it is, on its own Node |
 | `lib_node_image` | `ghcr.io/ernolf/ncmake-node:latest`, with the newest LTS line mounted at `/usr/local` | the image the analysers run in (`consistency-audit`, `changelog-lint`, `php-compat`, `bundle-report`, `build-audit`, `build-verify`, `deps-audit`); the build steps of `build-verify` and the audit of `deps-audit` run on the Node line of `node_image`, or on the Node copied out of a `node_image` of your own |
-| `install_image` | `ghcr.io/ernolf/ncmake-server` | the server image of `install-test` and `runtime-audit`, without the tag: the major or `master` is appended |
-| `runtime_params` | (unset) | values for route parameters for `runtime-audit`, `<name>=<value> ...`; a route with a parameter neither its defaults nor this fill is not requested |
+| `install_image` | `ghcr.io/ernolf/ncmake-server` | the server image of `install-test`, `runtime-audit` and `profile`, without the tag: the major or `master` is appended |
+| `runtime_params` | (unset) | values for route parameters for `runtime-audit` and `profile`, `<name>=<value> ...`; a route with a parameter neither its defaults nor this fill is not requested |
+| `profile_rounds` | `5` | rounds `profile` counts per phase, after two to warm up |
+| `profile_requests` | (unset) | requests `profile` sends as the admin besides the GET routes of the app, `<VERB> <path> ...` |
+| `profile_redis_image` | `ghcr.io/nextcloud-releases/aio-redis:latest` | the Redis `profile` runs beside the server |
 | `IMAGE_CHECK_MIN` | `1440` | minutes between upstream checks of a container image; a superseded image is removed right away |
 | `IMAGE_SOURCES` | (unset) | a file of your own that lists the registries to pull each image from, used instead of ncmake's `core/image-sources` |
 | `IMAGE_IDLE_MIN` | `10` | idle minutes after the last ncmake container run before the images ncmake pulled are removed; also the span from which `make image-clean OLD=1` counts an image ncmake pulled or built as unused |

@@ -1,9 +1,9 @@
 # 🔎 Checkout audit
 
-Nine targets on the checkout itself, not on what it ships. `make consistency-audit` holds the statements the metadata makes against each other; `make build-verify` asks whether the build output committed to the repository comes from the source beside it; `make changelog-lint` asks whether the App Store finds this release in the changelog; `make php-compat` asks whether the app runs on the PHP versions its servers run it on; `make install-test` asks whether the packaged app installs and runs on a real server; `make runtime-audit` asks whether its routes, commands, jobs and settings work there; `make deps-audit` asks whether a dependency that ships has a published vulnerability, or a licence the app cannot ship it under; `make php-audit` asks what the PHP source of the app has, and whether the server can load and run it the way the developer manual describes; `make secrets-audit` asks whether a key or a token is in what ships, or in the history.
+Ten targets on the checkout itself, not on what it ships. `make consistency-audit` holds the statements the metadata makes against each other; `make build-verify` asks whether the build output committed to the repository comes from the source beside it; `make changelog-lint` asks whether the App Store finds this release in the changelog; `make php-compat` asks whether the app runs on the PHP versions its servers run it on; `make install-test` asks whether the packaged app installs and runs on a real server; `make runtime-audit` asks whether its routes, commands, jobs and settings work there; `make profile` asks what it costs the requests of that server, against the server without it and its previous release; `make deps-audit` asks whether a dependency that ships has a published vulnerability, or a licence the app cannot ship it under; `make php-audit` asks what the PHP source of the app has, and whether the server can load and run it the way the developer manual describes; `make secrets-audit` asks whether a key or a token is in what ships, or in the history.
 
 > [!TIP]
-> **TL;DR** — `make dev-init` once per machine, then `make consistency-audit` (a second, metadata only), `make build-verify` (minutes: it installs and builds the checkout twice, outside your app), `make changelog-lint` (a second; `make tag` runs it before its confirmation), `make php-compat` (after `make build`; it runs one build image per PHP version it checks, pulled on first use), `make install-test` (after `make build`; a minute per server, each an image of about 1.6 GB), `make runtime-audit` (after `make build`; minutes per server, on the same images), `make deps-audit` (seconds; it asks the package managers' audits, so it needs the network), `make php-audit` (it parses the PHP source in the build image of the PHP floor; nothing of the app runs) and `make secrets-audit` (seconds; `make tag` and `make dist` run it on what ships). Each prints a verdict with findings; `ARGS="--details"` adds the tables where a target has them, `ARGS=--json` the machine-readable form, `make help-<target>` the full option list.
+> **TL;DR** — `make dev-init` once per machine, then `make consistency-audit` (a second, metadata only), `make build-verify` (minutes: it installs and builds the checkout twice, outside your app), `make changelog-lint` (a second; `make tag` runs it before its confirmation), `make php-compat` (after `make build`; it runs one build image per PHP version it checks, pulled on first use), `make install-test` (after `make build`; a minute per server, each an image of about 1.6 GB), `make runtime-audit` (after `make build`; minutes per server, on the same images), `make profile` (after `make build`; minutes, on the highest declared server with a Redis beside it), `make deps-audit` (seconds; it asks the package managers' audits, so it needs the network), `make php-audit` (it parses the PHP source in the build image of the PHP floor; nothing of the app runs) and `make secrets-audit` (seconds; `make tag` and `make dist` run it on what ships). Each prints a verdict with findings; `ARGS="--details"` adds the tables where a target has them, `ARGS=--json` the machine-readable form, `make help-<target>` the full option list.
 
 - [What consistency-audit checks](#-what-consistency-audit-checks)
 - [What build-verify does](#-what-build-verify-does)
@@ -11,6 +11,7 @@ Nine targets on the checkout itself, not on what it ships. `make consistency-aud
 - [What php-compat checks](#-what-php-compat-checks)
 - [What install-test checks](#-what-install-test-checks)
 - [What runtime-audit checks](#-what-runtime-audit-checks)
+- [What profile measures](#-what-profile-measures)
 - [What deps-audit checks](#-what-deps-audit-checks)
 - [The licences of the dependencies](#-the-licences-of-the-dependencies)
 - [The licence table](#-the-licence-table)
@@ -240,6 +241,46 @@ A route with a parameter left over is not requested.
 A log entry counts when its `app` field is the app, or a file or a class of its trace is. The finding names the step that logged it and the frame in the app. `route-open` carries `"security": true` in the JSON, like the findings of `php-audit`.
 
 The report has a table per server: each route with its status without credentials and as the user or the admin. It is written to `build/reports/runtime-audit.{txt,json}`; what each run left stays in `build/runtime-audit/<tag>/`. It exits 0 with findings. It needs podman or docker.
+
+## ⏱️ What profile measures
+
+`runtime-audit` asks whether the app works; `profile` asks what it costs. An app that hooks into every request (a listener, a middleware, a capability, a share provider) makes requests slower that are not its own, and nothing fails.
+
+It runs `make php-audit` first, then starts the highest major the app declares from `ncmake-server`, with nextcloud/profiler enabled, the server in debug mode, which the profiler requires, and its caches and file locking on Redis: the unchanged image `aio-redis` of Nextcloud All-in-One, in a container whose network the server shares. Neither publishes a port. Three phases run in the same container:
+
+| Phase | The server |
+|---|---|
+| `base` | without the app; an app the server ships is disabled |
+| `previous` | with the previous release of the app |
+| `app` | with the staged app, installed over the previous release as an update would, with `occ upgrade` where the server asks for it |
+
+Each phase sends its requests twice to warm up, then `profile_rounds` times (default 5) to count. The requests that are not the app's: PROPFIND with `Depth: 1` on the files of the admin and on a folder of 200 files, PUT, GET and DELETE of a file, the dashboard, and the OCS capabilities and user. `status.php` is not among them: the profiler records nothing for it. With the app come its GET routes, their parameters filled from `runtime_params` as for `runtime-audit`, and the requests `profile_requests` names, sent as the admin:
+
+```make
+profile_requests = GET /index.php/apps/myapp/ GET /ocs/v2.php/apps/myapp/api/v1/items
+```
+
+The previous release is the tarball or the URL `PREVIOUS` names, or the newest release below this version in the App Store catalogue; a pre-release counts only when this version is one. `PREVIOUS=none` leaves the phase out.
+
+What counts are the queries, the cache operations and the events of each request, never times. The server does other work now and then besides a request, which only adds, so each figure is the lowest of the rounds, and a difference counts where both sides reached their lowest in two rounds or more, or where it is larger than the spread of the rounds. Times and memory are shown; no finding rests on them.
+
+| Finding | When |
+|---|---|
+| `[!]` `queries-added` | the app adds queries to a request that is not its own; the finding shows the SQL and the frame of the app in the backtrace |
+| `[!]` `status-changed` | a request that is not the app's answers otherwise with the app |
+| `[!]` `query-duplicate` | a request runs the same query with the same parameters twice, from the app |
+| `[!]` `query-repeated` | a request runs the same query with 5 or more different parameters, from the app |
+| `[!]` `queries-added-since` | a request has more queries than with the previous release |
+| `[!]` `server-not-run`, `server-stopped`, `enable-failed` | the server did not start, did not reach Redis, or the app does not enable |
+| `[!]` `requests-odd` | `profile_requests` is no list of `<VERB> <path>` pairs |
+| `[i]` `cache-added` | the app adds cache operations to a request that is not its own |
+| `[i]` `previous-none`, `previous-not-enabled` | no previous release, or it does not enable on this server |
+| `[i]` `routes-skipped`, `routes-not-get` | routes not measured: a parameter without a value, or no GET |
+| `[i]` `profile-unstable` | a request reached its lowest query count in one round only |
+| `[i]` `server-none` | no server image for a major the app declares |
+| `[ok]` | nothing of the above |
+
+The report has a table per server: the requests that are not the app's without and with it, the app's own requests, and the requests from the previous release to this one. It is written to `build/reports/profile.{txt,json}`; what each run left stays in `build/profile/<tag>/`, per phase and round the queries with their parameters and frame, and the cache operations. It exits 0 with findings. It needs podman or docker.
 
 ## 🛡️ What deps-audit checks
 
@@ -559,7 +600,7 @@ For `install-test`:
 | `ARGS=‑‑json` | the whole result, findings included, and nothing else |
 | `ARGS=‑‑help` | the analyser's own option list |
 
-`runtime-audit` takes the same `NC=`, `ARGS=--details`, `ARGS=--json` and `ARGS=--help`.
+`runtime-audit` takes the same `NC=`, `ARGS=--details`, `ARGS=--json` and `ARGS=--help`. `profile` takes them too, with the highest declared major as the default, and `PREVIOUS=<tarball|URL>|none`.
 
 ```sh
 make consistency-audit
@@ -572,12 +613,13 @@ make build && make php-compat PHP=all
 make build && make php-compat NEXT=1
 make build && make install-test NC=all
 make build && make runtime-audit NC=master
+make build && make profile PREVIOUS=none
 make deps-audit ARGS="--details"
 make php-audit ARGS="--details"
 make secrets-audit SCOPE=history COMMITS=main..HEAD
 ```
 
-Each of the nine targets takes `JSON=<file>`, which writes the JSON of `ARGS=--json` to `<file>` as well, from the same run, and the report is printed as without it. The file can lie outside the app; it is replaced once the run is complete, and a run that stops on an error writes none.
+Each of the ten targets takes `JSON=<file>`, which writes the JSON of `ARGS=--json` to `<file>` as well, from the same run, and the report is printed as without it. The file can lie outside the app; it is replaced once the run is complete, and a run that stops on an error writes none.
 
 `--keep` and the build logs only survive with `RUNTIME=bare` and Node on the host: in a container the scratch tree lives in the container's own `/tmp` and goes with it.
 
