@@ -230,9 +230,10 @@ A route with a parameter left over is not requested.
 | `[!]` `settings-not-loaded`, `settings-failed` | a settings form of `info.xml` is not loaded, or its page answers no 200 |
 | `[!]` `capabilities-failed`, `dav-failed`, `repair-failed` | the capabilities, WebDAV, or disabling and enabling again fail |
 | `[!]` `log-errors` | an entry of level 3 or higher |
-| `[!]` `log-dirty-reads` | "dirty table reads": a read after a write in one request |
+| `[!]` `log-dirty-reads` | "dirty table reads": a read after a write in one request, of a query the app built |
 | `[!]` `log-long-transaction` | a transaction that took longer than 1s |
 | `[!]` `log-deadlock` | a deadlock, or a locked database |
+| `[i]` `log-dirty-reads-server` | "dirty table reads" of a query the server builds, in its files cache for one, while the app only calls its API |
 | `[i]` `log-deprecations` | a PHP deprecation |
 | `[i]` `routes-skipped` | routes not requested for want of a parameter value |
 | `[i]` `capability-not-listed` | the app registers a capability, and no new key appears |
