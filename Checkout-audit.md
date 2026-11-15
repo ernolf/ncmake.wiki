@@ -203,7 +203,7 @@ Enabling an app proves that it installs. Its pages, endpoints, commands, jobs, s
 It runs `make php-audit` first. Its inventory has every route, command, background job, setup check, settings form and capability of the app. On each server, at log level 0:
 
 1. the staged app is copied into `custom_apps` and enabled; where it is a newer release of an app the server ships, the server asks for `occ upgrade`, and it runs
-2. every route is requested once without credentials, and once as a user, or as the admin where the route declares neither `NoAdminRequired` nor `PublicPage`
+2. every route is requested once without credentials, and once as a user, or as the admin where the route declares neither `NoAdminRequired` nor `PublicPage`; a POST, PUT or PATCH carries `{}` with `Content-Type: application/json`, as a client sends it
 3. every command the app adds runs with `--help`, every background job in the namespace of the app once with `occ background-job:execute --force-execute <id>`
 4. `occ setupchecks` runs, the settings pages of the app answer the admin, and the capabilities and a PROPFIND with `Depth: 1` are requested
 5. the app is disabled and enabled again
