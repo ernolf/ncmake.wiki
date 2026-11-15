@@ -271,7 +271,7 @@ What counts are the queries, the cache operations and the events of each request
 | `[!]` `query-duplicate` | a request runs the same query with the same parameters twice, from the app |
 | `[!]` `query-repeated` | a request runs the same query with 5 or more different parameters, from the app |
 | `[!]` `queries-added-since` | a request has more queries than with the previous release, with a frame of the app |
-| `[!]` `server-not-run`, `server-stopped`, `enable-failed` | the server did not start, did not reach Redis, or the app does not enable |
+| `[!]` `server-not-run`, `server-stopped`, `enable-failed` | the server did not start, did not reach Redis (the error of the last check is in `redis.err`, the status and the log of the Redis container in `redis.log`), or the app does not enable |
 | `[!]` `requests-odd` | `profile_requests` is no list of `<VERB> <path>` pairs |
 | `[i]` `queries-shifted`, `queries-shifted-since` | a request has more queries, none with a frame of the app: the server runs them in another request once the app is enabled, as with a lazy load of its config, and that request shows fewer |
 | `[i]` `cache-added` | the app adds cache operations to a request that is not its own |
