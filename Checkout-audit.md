@@ -387,6 +387,7 @@ Then the findings:
 | `[!]` `ocp-since-above-min` | a class, method or constant of the public API the oldest declared majors do not have yet |
 | `[!]` `ocp-removed-soon` | a deprecated class, method or constant of the public API that Nextcloud master no longer has |
 | `[i]` `ocp-deprecated` | a deprecated class, method or constant of the public API, with the major that deprecates it and the replacement it names |
+| `[!]` `legacy-hook` | a listener on a legacy hook of the server: `OCP\Util::connectHook()`, `OC_Hook::connect()` or `listen()` on a hook scope. `[!]` where a declared major has removed the hook or the oldest one deprecates `connectHook()`, else `[i]`. Each place names the event that replaces the hook. Which hooks were removed and by which event is data, `data/nextcloud-hooks.json`, read from the upgrade notes of the developer manual. `ocp-deprecated` leaves these calls to this finding |
 | `[!]` `info-xml-class-missing`, `info-xml-class-wrong-type` | a class `info.xml` names is not in the app, or is not what the server expects in that place |
 | `[!]` `setup-check-wrong-type` | `registerSetupCheck()` is given a class that is no setup check |
 | `[!]` `repair-expensive-step` | a repair step that implements `IRepairStepExpensive` outside `<post-migration>` |
@@ -404,6 +405,8 @@ Then the findings:
 | `[!]` `route-unreferenced` | a route outside OCS that nothing in the app calls |
 | `[i]` `ocs-unreferenced` | the same for an OCS route, which is there for clients outside the app |
 | `[!]` `frontend-url-without-route` | the frontend or a template builds a URL below `/apps/<id>/` that no route matches |
+| `[!]` `template-inline-script` | a `<script>` with content and neither a source nor the nonce of the response, or an event handler attribute such as `onclick=`, in `templates/`. The Content Security Policy of the server does not run it |
+| `[i]` `template-inline-style` | a `<style>` with content or a `style=` attribute in `templates/`. The default policy allows inline style; a response whose policy disallows it drops it |
 | `[i]` `controller-method-unrouted` | a public method of a controller that no route reaches |
 | `[!]` `csrf-off-state-changing` | `NoCSRFRequired` on a route outside OCS for POST, PUT, PATCH or DELETE |
 | `[i]` `public-without-rate-limit` | `PublicPage` with neither `AnonRateLimit` nor `BruteForceProtection` |
