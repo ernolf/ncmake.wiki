@@ -409,6 +409,13 @@ Then the findings:
 | `[!]` `openapi-drift` | an OCS route that is not in `openapi*.json`, or an operation there that no route provides |
 | `[i]` `openapi-missing` | OCS routes and no `openapi.json` |
 | `[i]` `routes-unreadable` | routes that are no constants in the source. The inventory lacks them, and the findings that need every route are left out |
+| `[!]` `migration-name-length` | a table, column, index, foreign key or primary key name in a migration longer than the server allows, the default table prefix counted |
+| `[!]` `migration-bool-notnull` | a boolean column that is NotNull |
+| `[!]` `migration-notnull-empty-default` | a NotNull column added to an existing table with `''` as its default |
+| `[!]` `migration-string-length` | a string column longer than 4000 |
+| `[!]` `migration-name-collision` | one index or foreign key name on two tables |
+| `[!]` `migration-class-name` | a migration file without the class the server loads from its name, or the reserved version `0` |
+| `[i]` `migration-not-checked` | a declared major ncmake has no checks for, or a name or a type in a migration that is no constant |
 | `[ok]` | nothing of the above |
 
 **The endpoints** are read, not requested. A route of `appinfo/routes.php` (also `resources`, and what `registerRoutes()` is given) and of the attributes `#[Route]`, `#[FrontpageRoute]` and `#[ApiRoute]` is built the way the route parser of the server builds it: name, path and controller method. The access column has what that method declares: `NoAdminRequired`, `PublicPage`, `NoCSRFRequired`, `NoTwoFactorRequired`, `UserRateLimit`, `AnonRateLimit`, `BruteForceProtection`. A docblock annotation shows as `@<name>`.
@@ -416,6 +423,8 @@ Then the findings:
 A route counts as called when its name or its path is in the PHP source, the templates, the navigation of `info.xml` or the frontend source, `src/` or else `js/`. Where the frontend puts the path of the app and the rest of a URL together at run time, every text there that reads like a path below the app counts.
 
 **What the server has in which major** is not written into ncmake. It is read from the package `nextcloud/ocp` and from `composer.lock` of `nextcloud/3rdparty`, per major, into `data/nextcloud-ocp.json` and `data/nextcloud-3rdparty.json` of ncmake. A finding that depends on a major is held against the range `info.xml` declares and names the major the data has: "which Nextcloud 30 is the last major to have".
+
+**The migrations** are checked the way `OC\DB\MigrationService` checks them when the app is installed or updated, without a server: the steps of `changeSchema()` in `lib/Migration/` run in the order the server runs them, and each step is held against the schema before it. What the server checks in which major is read from its source into `data/nextcloud-server.json`. Up to Nextcloud 32 the checks apply only where `<dependencies><database>` in `info.xml` is missing or names `oci`. A migration finding names the majors it holds for; there the server stops the install or the update.
 
 **What it cannot tell.** A class is judged by what it extends only where all of that is a class of the app, of the public API or of PHP. An interval given as a class constant is not resolved and stays empty in the inventory. A class of another app is not counted as private API. A file that does not parse is named in the report and left out of the audit.
 
