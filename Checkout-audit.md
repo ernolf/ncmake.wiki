@@ -383,11 +383,13 @@ Then the findings:
 | `[i]` `dev-tools-in-root` | development tools in `require-dev` of the root instead of a `vendor-bin/` per tool |
 | `[!]` `private-api` | `OC\` and `OC_` classes and `OC::$server`: only `OCP` and `NCU` are public |
 | `[!]` `implements-consumable` | a class implements or extends what the public API marks `#[Consumable]` |
-| `[!]` `ilogger-methods` | the logging methods of `OCP\ILogger`, where a declared major no longer has them |
+| `[!]` `ocp-missing` | a class, method or constant of the public API, or a method of it the app overrides, that a declared major no longer has. The place names the last major that has it and the replacement the deprecation names |
+| `[!]` `ocp-since-above-min` | a class, method or constant of the public API the oldest declared majors do not have yet |
+| `[!]` `ocp-removed-soon` | a deprecated class, method or constant of the public API that Nextcloud master no longer has |
+| `[i]` `ocp-deprecated` | a deprecated class, method or constant of the public API, with the major that deprecates it and the replacement it names |
 | `[!]` `info-xml-class-missing`, `info-xml-class-wrong-type` | a class `info.xml` names is not in the app, or is not what the server expects in that place |
 | `[!]` `setup-check-wrong-type` | `registerSetupCheck()` is given a class that is no setup check |
 | `[!]` `repair-expensive-step` | a repair step that implements `IRepairStepExpensive` outside `<post-migration>` |
-| `[!]` `job-execute` | a background job overrides `execute()` |
 | `[!]` `install-php` | `appinfo/install.php` or `appinfo/update.php` |
 | `[!]` `dav-without-preload` | a DAV plugin listens to `propFind` and not to `preloadCollection` |
 | `[!]` `display-name-lookup` | a user loaded with `IUserManager::get()` only for the display name |
