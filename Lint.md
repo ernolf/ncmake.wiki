@@ -72,7 +72,7 @@ Each finding also says whether its audit describes an attack or hardening, as th
 
 ## 📦 Where the tools come from
 
-`make dev-init` fetches `mk/lint.mk` along with the other developer modules. Which release of a tool runs, and the digest it is checked against, is generated data of ncmake, `data/tools.json`, which the daily data update moves to the newest release of each tool ([[How ncmake understands your app]]). Offline before that file was first fetched, a target that needs a tool stops and says so.
+`make dev-init` fetches `mk/lint.mk` along with the other developer modules. Which release of a tool runs, and the digest it is checked against, is generated data of ncmake, `data/tools.json`, which the daily data update moves to the newest release of each tool, in a pull request that is merged only after a review of that release ([[How ncmake understands your app]]). Offline before that file was first fetched, a target that needs a tool stops and says so.
 
 | Tools | Source | Check |
 |---|---|---|
