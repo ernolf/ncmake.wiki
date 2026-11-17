@@ -402,7 +402,8 @@ Then the findings:
 | `[!]` `http-client-direct` | an outgoing HTTP request past `OCP\Http\Client\IClientService`: curl, Guzzle or a stream to a URL |
 | `[!]` `route-target-missing` | a route names a controller class or a method that is not there, or a method that is not public |
 | `[!]` `route-duplicate` | one verb and path, or one route name, declared twice. Routes that their `requirements` tell apart are two routes |
-| `[!]` `route-unreferenced` | a route outside OCS that nothing in the app calls |
+| `[!]` `route-unreferenced` | a route outside OCS that nothing in the app calls. A text the frontend joins to a value before it, `${base}/recipes`, counts as the end of a path |
+| `[i]` `cors-unreferenced` | the same for a route whose method has `CORS` or that answers OPTIONS, which is there for clients outside the app |
 | `[i]` `ocs-unreferenced` | the same for an OCS route, which is there for clients outside the app |
 | `[!]` `frontend-url-without-route` | the frontend or a template builds a URL below `/apps/<id>/` that no route matches |
 | `[!]` `template-inline-script` | a `<script>` with content and neither a source nor the nonce of the response, or an event handler attribute such as `onclick=`, in `templates/`. The Content Security Policy of the server does not run it |
@@ -423,7 +424,7 @@ Then the findings:
 | `[i]` `migration-not-checked` | a declared major ncmake has no checks for, or a name or a type in a migration that is no constant |
 | `[ok]` | nothing of the above |
 
-**The endpoints** are read, not requested. A route of `appinfo/routes.php` (also `resources`, and what `registerRoutes()` is given) and of the attributes `#[Route]`, `#[FrontpageRoute]` and `#[ApiRoute]` is built the way the route parser of the server builds it: name, path and controller method. The access column has what that method declares: `NoAdminRequired`, `PublicPage`, `NoCSRFRequired`, `NoTwoFactorRequired`, `UserRateLimit`, `AnonRateLimit`, `BruteForceProtection`. A docblock annotation shows as `@<name>`.
+**The endpoints** are read, not requested. A route of `appinfo/routes.php` (also `resources`, and what `registerRoutes()` is given) and of the attributes `#[Route]`, `#[FrontpageRoute]` and `#[ApiRoute]` is built the way the route parser of the server builds it: name, path and controller method. The access column has what that method declares: `NoAdminRequired`, `PublicPage`, `NoCSRFRequired`, `NoTwoFactorRequired`, `UserRateLimit`, `AnonRateLimit`, `BruteForceProtection`, `CORS`. A docblock annotation shows as `@<name>`.
 
 A route counts as called when its name or its path is in the PHP source, the templates, the navigation of `info.xml` or the frontend source, `src/` or else `js/`. Where the frontend puts the path of the app and the rest of a URL together at run time, every text there that reads like a path below the app counts.
 
