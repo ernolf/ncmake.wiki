@@ -87,9 +87,9 @@ Today it holds R1 to R11, the [Dos and Don'ts](https://docs.nextcloud.com/server
 | R5 | `Can not` | `Cannot` |
 | R6 | `id`, `ids`, but not the placeholder `{id}` and not in a URL, a path or a hyphenated name | `ID`, `IDs` |
 | R7 | a leading or trailing space or tab, mostly a concatenated string | none, one string with placeholders |
-| R8 | a varying number in `t()` that counts the word after it: `%d files`, `{count} files`, `{seconds}s`; not `Room {number}`, `Replies ({count})` or `Page {n} of {total}` | none, `n()` with `%n` |
+| R8 | a varying number in `t()` that counts the word after it: `%d files`, `{count} files`, `{seconds}s`; not `Room {number}`, `Replies ({count})`, `Page {n} of {total}`, or a number an identifier label stands before, as in `Recipe with ID %d was not found` or `status code %d is` | none, `n()` with `%n` |
 | R9 | `n()` without any placeholder in either form | none, `%n` or `t()` |
-| R10 | `n()` with another placeholder instead of `%n`, `should` | none |
+| R10 | `n()` with another placeholder instead of `%n` in every form, `should`; a singular form without a placeholder for the number is fine | none |
 | R11 | a line break at the start or the end, `should` | none |
 
 ### One rule
@@ -119,7 +119,7 @@ Today it holds R1 to R11, the [Dos and Don'ts](https://docs.nextcloud.com/server
 | `match` | one of three | a regular expression (JavaScript, with the `u` flag) that finds the mistake |
 | `replace` | with `match` | the replacement, `$1` for a group; without it the rule only reports |
 | `patterns` | one of three | a list of `{ "match", "replace" }` for one rule with several spellings, as in R4 |
-| `require` | one of three | a regular expression the string has to contain; it is found when no form of the string does, as a placeholder in R9 |
+| `require` | one of three, or with `match` | a regular expression the string has to contain; it is found when no form of the string does, as a placeholder in R9. Together with `match` the rule finds a string a form matches and no form meets the requirement of, as in R10 |
 | `calls` | optional | `["t"]` or `["n"]`: only strings of `t()`, or only plurals of `n()`; without it both |
 | `examples` | required | at least one `{ "bad", "good" }`; `good` is required when the rule has a replacement |
 | `ok` | optional | strings the rule has to leave alone, for the edge cases |
