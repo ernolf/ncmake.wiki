@@ -194,6 +194,8 @@ On each server:
 | `[!]` | the log has an entry of level 3 (error) or higher that names the app: logged for it, or with a path in `custom_apps/<app id>/` |
 | `[i]` | an entry of that level that does not name the app |
 
+`TARBALL=` installs a release tarball instead of the stage, a file or an https URL, the one the App Store ships for example. What a release ships can differ from the checkout, and only the shipped bytes show a file it lacks. Nothing is staged then: the id and the majors come from the `appinfo/info.xml` in the tarball, which must hold exactly one directory, and the JSON names `"source": "tarball"` and the file. It runs without a checkout as well, `make -f <ncmake Makefile> install-test TARBALL=...`; in the checkout of another app it stops.
+
 The container publishes no port, the requests come from inside it, and it is removed after the run. What each run left stays in `build/install-test/<tag>/`: the output of `occ` and `cron.php`, the status of each request, `nextcloud.log` and the output of the web server. It exits 1 on a `[!]` finding. It needs podman or docker; `RUNTIME=bare` has no server to start.
 
 ## 🧪 What runtime-audit checks
@@ -615,6 +617,7 @@ For `install-test`:
 | *(none)* | the lowest and the highest major an image exists for |
 | `NC=all` | every major in between too |
 | `NC="34 master"` | the servers it names |
+| `TARBALL=<file\|URL>` | that release tarball instead of the stage, no build needed |
 | `ARGS=‑‑details` | every log entry behind the findings |
 | `ARGS=‑‑json` | the whole result, findings included, and nothing else |
 | `ARGS=‑‑help` | the analyser's own option list |
@@ -631,6 +634,7 @@ make consistency-audit JSON=audit.json
 make build && make php-compat PHP=all
 make build && make php-compat NEXT=1
 make build && make install-test NC=all
+make install-test TARBALL=https://example.org/app-1.0.0.tar.gz
 make build && make runtime-audit NC=master
 make build && make profile PREVIOUS=none
 make deps-audit ARGS="--details"
