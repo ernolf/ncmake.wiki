@@ -279,6 +279,8 @@ wf_runner_rewrite = big=small a=b   # or: your own rewrite rules
 
 The rewrite is applied before the file is hashed, so it is invisible to the status model — a rewritten file is still `installed`, and `workflows-update` keeps it so.
 
+**Template fixes.** A template can carry a defect that upstream has not fixed yet. ncmake fixes the ones it knows of on install, for every repository, and prints each fix. `psalm.yml` and `psalm-matrix.yml` append `--threads=1` to `composer run psalm`, whose script in the app often sets `--threads` itself; psalm 7.5 and later abort on the repeated option, so the fix drops the one of the template ([ncmake#515](https://github.com/ernolf/ncmake/issues/515)). `workflows-update` reinstalls an installed file that still lacks a fix, even when its template is unchanged. When a template no longer has the text a fix replaces, the install warns: upstream has changed it, and the fix goes from ncmake.
+
 > [!TIP]
 > This is why the templates are installed through the manager rather than copied by hand: the same fetch that finds updates also localizes the org-specific bits (branch name, runner labels) and keeps the file REUSE-compliant.
 
