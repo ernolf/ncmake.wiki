@@ -87,7 +87,7 @@ Today it holds R1 to R11, the [Dos and Don'ts](https://docs.nextcloud.com/server
 | R5 | `Can not` | `Cannot` |
 | R6 | `id`, `ids`, but not the placeholder `{id}` and not in a URL, a path or a hyphenated name | `ID`, `IDs` |
 | R7 | a leading or trailing space or tab, mostly a concatenated string | none, one string with placeholders |
-| R8 | a varying number in `t()` that counts the word after it: `%d files`, `{count} files`, `{seconds}s`; not `Room {number}`, `Replies ({count})`, `Page {n} of {total}`, a number an identifier label stands before, as in `Recipe with ID %d was not found` or `status code %d is`, or one a byte unit follows, as in `at most %d MB`. It reads the string, not the arguments of the call, so a year or a value that already carries its plural is found as well, and every finding says so | none, `n()` with `%n` |
+| R8 | a varying number in `t()` that counts the word after it: `%d files`, `{count} files`, `{seconds}s`; not `Room {number}`, `Replies ({count})`, `Page {n} of {total}`, a number an identifier label stands before, as in `Recipe with ID %d was not found` or `status code %d is`, or one a byte unit follows, as in `at most %d MB`. It reads the value the call passes for the number: a value named as no count, as `(int)$year` for `%d` or `this.vacationYear` for `{year}`, and the result of a function that calls `n()` itself are left alone. A value it cannot read keeps the finding, which says it can be a false alarm | none, `n()` with `%n` |
 | R9 | `n()` without any placeholder in either form | none, `%n` or `t()` |
 | R10 | `n()` with another placeholder instead of `%n` in every form, `should`; a singular form without a placeholder for the number is fine | none |
 | R11 | a line break at the start or the end, `should` | none |
@@ -117,6 +117,7 @@ Today it holds R1 to R11, the [Dos and Don'ts](https://docs.nextcloud.com/server
 | `source` | required | a key of `sources` at the top of the file, today `guidelines` and `plurals`; a new source is one more line there |
 | `note` | required | the reason, printed with every finding |
 | `caveat` | optional | a limit of the rule, printed with every finding under the reason, as the false alarms R8 cannot tell apart |
+| `args` | optional | `{ "no_count": [ ... ] }`, lowercase words: the rule reads the value the call passes for each placeholder it matches and leaves the string alone when every such value is no count, by a word of its name or as the result of a function that calls `n()`; as in R8. A rule with `args` has no replacement |
 | `match` | one of three | a regular expression (JavaScript, with the `u` flag) that finds the mistake |
 | `replace` | with `match` | the replacement, `$1` for a group; without it the rule only reports |
 | `patterns` | one of three | a list of `{ "match", "replace" }` for one rule with several spellings, as in R4 |
