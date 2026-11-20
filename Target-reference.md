@@ -25,7 +25,7 @@ Targets marked `[m]` in the help are maintainer-only: they need repository write
 
 A repository that is no Nextcloud app, without `appinfo/info.xml`, can use the stub as well. The targets that read only the repository run there: `reuse`, `secrets-audit`, `secrets-ignore`, `consistency-audit` and every `lint-*` target. Every other target needs the app id and stops with *no valid <id> found in appinfo/info.xml*.
 
-`make psalm` runs `composer psalm` on the current composer image; install the dev tools once with `make composer ARGS=install` beforehand. `ARGS` is forwarded past composer's own options (`composer psalm -- ...`), so `make psalm ARGS="--show-info=true"` reaches psalm. Details on [[Building and packaging]].
+`make psalm` runs `composer psalm` on ncmake-php at the PHP ceiling of Nextcloud master; install the dev tools once with `make composer ARGS=install` beforehand. `ARGS` is forwarded past composer's own options (`composer psalm -- ...`), so `make psalm ARGS="--show-info=true"` reaches psalm. Details on [[Building and packaging]].
 
 `make reuse` lints only a repository that is set up for REUSE, that is one with `LICENSES/`, `REUSE.toml` or `.reuse/dep5`. Without any of them it says so in one line and exits non-zero, rather than list every file of a repository that never claimed compliance. `FORCE=1` runs the full lint anyway, with `ARGS` passed on as usual.
 

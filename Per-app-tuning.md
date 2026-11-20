@@ -17,7 +17,7 @@ keep_extra     = resources               # extra runtime paths to ship
 php_build_cmd  = composer install --no-dev && php bin/generate.php
 node_build_cmd =                         # empty = skip the npm build
 php_image      = docker.io/library/php:8.2-cli-alpine   # build image, used as it is
-analysis_image = docker.io/library/composer:2.7   # pin the composer/psalm image
+analysis_image = ghcr.io/ernolf/ncmake-php:8.4   # composer/psalm on another PHP
 ```
 
 ## 📋 Variables
@@ -36,7 +36,8 @@ Set on the command line (`make build RUNTIME=bare`), in the environment, or pers
 | `php_image` | `ghcr.io/ernolf/ncmake-php:<min>` | build image (min-version, at least the floor of the newest end-of-life Nextcloud), published by [ncmake-images](https://github.com/ernolf/ncmake-images); built locally as `localhost/ncmake-php:<min>` from `php_base_image` when it cannot be pulled or `php_extensions` adds an extension it lacks; set to another image, it is used as it is |
 | `php_base_image` | `docker.io/library/php:<min>-cli-alpine` | the image a local `php_image` is built from; a newer pull of it builds that image again |
 | `php_extensions` | the extensions a Nextcloud server offers | the extensions compiled into `php_image` (see [[How ncmake understands your app]]); one the base image loads already is skipped; one the published image lacks makes ncmake build `php_image` locally |
-| `analysis_image` | `docker.io/library/composer:2` | image for `composer` and `psalm` (current PHP, fully tooled) |
+| `analysis_image` | `ghcr.io/ernolf/ncmake-php:<ceiling>` | image for `composer` and `psalm` (the PHP ceiling of Nextcloud master, fully tooled) |
+| `composer_image` | `docker.io/library/composer:2` | where a `php_image` built on the host takes Composer from |
 | `PHP` | `max` | `max` → `analysis_image`, `min` → `php_image` (build floor); `make build` forces `min` |
 | `node_image` | `ghcr.io/ernolf/ncmake-node:latest`, with the Node line `engines.node` picks mounted at `/usr/local` | the image npm runs in; set to another image, it runs as it is, on its own Node |
 | `lib_node_image` | `ghcr.io/ernolf/ncmake-node:latest`, with the newest LTS line mounted at `/usr/local` | the image the analysers run in (`consistency-audit`, `changelog-lint`, `php-compat`, `bundle-report`, `build-audit`, `build-verify`, `deps-audit`); the build steps of `build-verify` and the audit of `deps-audit` run on the Node line of `node_image`, or on the Node copied out of a `node_image` of your own |
