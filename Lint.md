@@ -23,7 +23,7 @@ The lint workflows of [ncmake-workflows](https://github.com/ernolf/ncmake-workfl
 | `make lint-containerfiles` | hadolint, with shellcheck over every `RUN` | every tracked Containerfile and Dockerfile |
 | `make lint-markdown` | markdownlint-cli2 | every tracked Markdown file |
 | `make lint-php-syntax` | `php -l`, once per PHP version | every tracked PHP file |
-| `make lint-shell` | shellcheck | every tracked shell script |
+| `make lint-shell` | shellcheck and the rule [`unset-local`](#-unset-local) | every tracked shell script |
 | `make lint-version` | the analyser itself | the version of `package.json`, `composer.json` and `package-lock.json` against `appinfo/info.xml` |
 | `make lint-vue-imports` | the analyser itself | imports of the `@nextcloud/vue` root in the tracked source files |
 | `make lint-web` | ESLint, Stylelint and html-validate | the plain JavaScript, CSS and HTML of a repository without a `package.json` or `js/package.json` |
@@ -52,7 +52,7 @@ A configuration of the tool in the repository wins, as it does on the runner. Wi
 
 `[!]` marks what fails the template and exits 1, `[i]` what passes it:
 
-- every error of actionlint, every finding of shellcheck in a shell script and every finding of `lint-version` and of `lint-vue-imports` is `[!]`; for `lint-version` that is a version that differs, a manifest that is not valid JSON and an `appinfo/info.xml` without a version
+- every error of actionlint, every finding of shellcheck and of [`unset-local`](#-unset-local) in a shell script and every finding of `lint-version` and of `lint-vue-imports` is `[!]`; for `lint-version` that is a version that differs, a manifest that is not valid JSON and an `appinfo/info.xml` without a version
 - a shellcheck finding in a `run:` script is `[!]` with the severity error or warning and `[i]` with info or style
 - a warning of ESLint, Stylelint or markdownlint is `[i]`, an error `[!]`
 - a warning of yamllint is `[i]`, unless the yamllint configuration sets `strict`
@@ -61,6 +61,28 @@ A configuration of the tool in the repository wins, as it does on the runner. Wi
 - zizmor: see [below](#-what-lint-actions-security-checks)
 
 Each finding names the file, the line, the rule and the page of the rule, which says how to fix it or how to ignore it.
+
+## 🧷 unset-local
+
+In a script that runs `set -u`, `local x` without a value leaves `x` unset. Every path that reads `x` before it assigns it ends the script with `x: unbound variable`. shellcheck has no check for this, so a branch added later breaks the script at run time while every check is green.
+
+`lint-shell` therefore asks for a value at every declaration of such a script:
+
+```sh
+local dir="" tgz=""      # not: local dir tgz
+local -a args=()         # not: local -a args
+```
+
+- It applies to `local`, `declare` and `typeset` in a script that runs `set -u`, `set -o nounset` or a combination such as `set -euo pipefail`. A script without it is not checked.
+- `local -` saves the shell options and declares no variable; `declare -p`, `-f` and `-F` print. None of them is a finding.
+- A here-document body, a comment or quoted text is no declaration.
+
+A variable that is meant to stay unset, because the script asks with `${x+x}` whether it is set, takes the directive on the line before, with the reason, as a shellcheck finding takes `# shellcheck disable=`:
+
+```sh
+# ncmake disable=unset-local -- the caller tells set from empty with ${mode+x}
+local mode
+```
 
 ## 🔐 What lint-actions-security checks
 
