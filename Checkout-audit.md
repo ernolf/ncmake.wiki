@@ -194,9 +194,18 @@ On each server:
 | `[!]` | the log has an entry of level 3 (error) or higher that names the app: logged for it, or with a path in `custom_apps/<app id>/` |
 | `[i]` | an entry of that level that does not name the app |
 
+`PHPUNIT=1` runs the PHPUnit suite of the app on each server as well, after `nextcloud.log` is read, so what the tests log is no finding of the install. The suite needs what the stage leaves out, `tests/`, the configuration and the dev dependencies: the checkout is copied into `build/install-test/phpunit/` and `composer install` runs there as `make composer ARGS=install` runs it, so PHPUnit is the app's own, from `vendor-bin/phpunit` or `require-dev`. That copy takes the place of the app in `custom_apps/<app id>/`, where `tests/bootstrap.php` of an app expects it. The configuration is the one the `test:unit` script of `composer.json` names, otherwise `phpunit.xml` or `phpunit.xml.dist` in the root or in `tests/`. `COVERAGE=1` implies `PHPUNIT=1` and switches pcov of the server on; `coverage.xml` (Clover) and `coverage/` (HTML) stay in `build/install-test/<tag>/`. A tarball ships no tests, so `TARBALL=` takes neither.
+
+| Finding | When |
+|---|---|
+| `[!]` | the suite fails: a test fails or errs, or PHPUnit does not finish |
+| `[!]` | the app has a PHPUnit configuration, and `composer install` brings no PHPUnit |
+| `[i]` | the app has no PHPUnit configuration, so no suite ran |
+| `[ok]` | the suite passes, with the number of tests and, with `COVERAGE=1`, the share of lines covered |
+
 `TARBALL=` installs a release tarball instead of the stage, a file or an https URL, the one the App Store ships for example. What a release ships can differ from the checkout, and only the shipped bytes show a file it lacks. Nothing is staged then: the id and the majors come from the `appinfo/info.xml` in the tarball, which must hold exactly one directory, and the JSON names `"source": "tarball"` and the file. It runs without a checkout as well, `make -f <ncmake Makefile> install-test TARBALL=...`; in the checkout of another app it stops.
 
-The container publishes no port, the requests come from inside it, and it is removed after the run. What each run left stays in `build/install-test/<tag>/`: the output of `occ` and `cron.php`, the status of each request, `nextcloud.log` and the output of the web server. It exits 1 on a `[!]` finding. It needs podman or docker; `RUNTIME=bare` has no server to start.
+The container publishes no port, the requests come from inside it, and it is removed after the run. What each run left stays in `build/install-test/<tag>/`: the output of `occ` and `cron.php`, the status of each request, `nextcloud.log` and the output of the web server, with `PHPUNIT=1` also `phpunit.txt` and `junit.xml`. It exits 1 on a `[!]` finding. It needs podman or docker; `RUNTIME=bare` has no server to start.
 
 ## 🧪 What runtime-audit checks
 
@@ -618,6 +627,8 @@ For `install-test`:
 | `NC=all` | every major in between too |
 | `NC="34 master"` | the servers it names |
 | `TARBALL=<file\|URL>` | that release tarball instead of the stage, no build needed |
+| `PHPUNIT=1` | the PHPUnit suite of the app on each server too |
+| `COVERAGE=1` | the suite with pcov, and its coverage report |
 | `ARGS=‑‑details` | every log entry behind the findings |
 | `ARGS=‑‑json` | the whole result, findings included, and nothing else |
 | `ARGS=‑‑help` | the analyser's own option list |
@@ -635,6 +646,7 @@ make build && make php-compat PHP=all
 make build && make php-compat NEXT=1
 make build && make install-test NC=all
 make install-test TARBALL=https://example.org/app-1.0.0.tar.gz
+make build && make install-test COVERAGE=1
 make build && make runtime-audit NC=master
 make build && make profile PREVIOUS=none
 make deps-audit ARGS="--details"
