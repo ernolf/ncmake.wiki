@@ -26,6 +26,7 @@ It is plain Markdown, `SKILL.md` with a short YAML front matter, so any assistan
 The skill is written against the live Makefile, not against this wiki. `SKILL.md` holds what every task needs; the detail of each module is in a file of `references/`, which the assistant reads only when the task needs it, so the skill costs little context until then. That split follows the progressive disclosure that Anthropic's [skill-creator](https://github.com/anthropics/skills/tree/main/skills/skill-creator) recommends.
 
 - how to recognise an ncmake app, and that the stub belongs in the repository root as `GNUmakefile`
+- the path for a newcomer: adding ncmake to an app, what the host needs, the first steps in order, the commit subjects the changelog uses, the command-line switches and every `ncmake.mk` setting
 - the ground rules an assistant otherwise gets wrong, starting with `make build`, which already runs `composer install --no-dev` and the frontend install and build
 - a lookup table from job to target
 - the four container images, `PHP=min|max` and `RUNTIME=`
