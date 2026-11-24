@@ -388,7 +388,7 @@ Then the findings:
 | `[!]` `autoloader-authoritative` | an autoloader optimized beyond level 1, which breaks the upgrade of the app |
 | `[!]` `autoloader-app-namespace` | `autoload.psr-4` does not map the namespace of the app to `lib/` |
 | `[!]` `autoloader-not-shipped` | `composer/autoload.php` requires a `vendor/autoload.php` that is neither committed nor written by the build |
-| `[!]` `namespace-mismatch` | a class in `lib/` whose name does not follow PSR-4 below the app namespace |
+| `[!]` `namespace-mismatch` | a class in `lib/` whose name does not follow PSR-4 below the app namespace. A class that a Composer installation below `lib/` (a directory with `composer/autoload_real.php`) or a `classmap` or `psr-4` entry of another namespace in a `composer.json` of the app loads is left out |
 | `[!]` `psr-0` | a `psr-0` autoload entry |
 | `[!]` `vendor-shadows-server` | a package in `vendor/` that the server ships itself in a declared major. Without an installed `vendor/` the packages come from `composer.lock` |
 | `[i]` `dev-tools-in-root` | development tools in `require-dev` of the root instead of a `vendor-bin/` per tool |
@@ -439,7 +439,7 @@ Then the findings:
 
 A route counts as called when its name or its path is in the PHP source, the templates, the navigation of `info.xml` or the frontend source, `src/` or else `js/`. Where the frontend puts the path of the app and the rest of a URL together at run time, every text there that reads like a path below the app counts.
 
-**What the server has in which major** is not written into ncmake. It is read from the package `nextcloud/ocp` and from `composer.lock` of `nextcloud/3rdparty`, per major, into `data/nextcloud-ocp.json` and `data/nextcloud-3rdparty.json` of ncmake. A finding that depends on a major is held against the range `info.xml` declares and names the major the data has: "which Nextcloud 30 is the last major to have".
+**What the server has in which major** is not written into ncmake. It is read from the package `nextcloud/ocp` and from `composer.lock` of `nextcloud/3rdparty`, per major, into `data/nextcloud-ocp.json` and `data/nextcloud-3rdparty.json` of ncmake. A method the package declares again with `#[\Override]` counts from the major in which a parent has it. A finding that depends on a major is held against the range `info.xml` declares and names the major the data has: "which Nextcloud 30 is the last major to have".
 
 **The migrations** are checked the way `OC\DB\MigrationService` checks them when the app is installed or updated, without a server: the steps of `changeSchema()` in `lib/Migration/` run in the order the server runs them, and each step is held against the schema before it. What the server checks in which major is read from its source into `data/nextcloud-server.json`. Up to Nextcloud 32 the checks apply only where `<dependencies><database>` in `info.xml` is missing or names `oci`. A migration finding names the majors it holds for; there the server stops the install or the update.
 
