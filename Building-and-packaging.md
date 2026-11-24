@@ -11,11 +11,14 @@ make build
 runs the detected build commands, each in its container:
 
 - `composer install --no-dev --prefer-dist --no-progress` when `composer.json` declares runtime requirements; the app's own `post-install-cmd` runs with it, which is where an app moves dependencies into a prefixed namespace under `lib/Vendor`
+- `composer run-script --no-dev <script>` after it, when that step is a script of its own that no install event runs: one that regenerates the autoloader (`dump-autoload`) and writes a git-ignored path below a shipped directory, such as `lib/Vendor`, that the install left missing. Where several scripts qualify, the build stops and names them; `php_build_cmd` in `ncmake.mk` then states which one the release runs
 - `npm ci && npm run build` when `package.json` has a `build` script, with the package manager the lock file belongs to
 
 The lock file decides how the frontend is installed. `package-lock.json` or `npm-shrinkwrap.json` means `npm ci`, `pnpm-lock.yaml` means `pnpm install --frozen-lockfile`, and `yarn.lock` means `yarn install --immutable` (Yarn 1: `--frozen-lockfile`), followed by `run build` of the same package manager. pnpm and yarn come through corepack, in the version the `packageManager` field of `package.json` names; on Node 25 and later, which no longer ship corepack, it is installed into the container first. An app without any lock file still builds, with `npm install`, and the build says that the result is not reproducible, since every build resolves the dependencies anew.
 
 The frontend can also live in `js/`: with `js/package.json` and no `package.json` at the root, `make build` and `make npm` run in `js/`, with the lock file, `engines` and `packageManager` found there, and the analysers read the frontend there too. `js/node_modules/` never ships. The build output is what an ignore rule under `js/` names besides `node_modules`, in the root `.gitignore` or in `js/.gitignore`, and `make dist` refuses while it is missing. `make version` bumps the `package.json` at the root only.
+
+When a step fails, its last line quotes the first line of its output that has the form of an error, as `composer stopped at: …` or `npm stopped at: …` (`pnpm`, `yarn`). Composer and npm close with the path of a debug log, the usage of a command or a stack trace; the cause stands above that.
 
 When a side does not apply, it is skipped with a note. Apps with special build steps override the commands in `ncmake.mk` (see [[Per-app tuning]]).
 
