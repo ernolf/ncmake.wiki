@@ -258,10 +258,12 @@ A route with a parameter left over is not requested.
 | `[!]` `setupcheck-not-listed`, `setupcheck-failed` | a setup check the app registers is not listed, or it throws |
 | `[!]` `settings-not-loaded`, `settings-failed` | a settings form of `info.xml` is not loaded, or its page answers no 200 |
 | `[!]` `capabilities-failed`, `dav-failed`, `repair-failed` | the capabilities, WebDAV, or disabling and enabling again fail |
-| `[!]` `log-errors` | an entry of level 3 or higher |
-| `[!]` `log-dirty-reads` | "dirty table reads": a read after a write in one request, of a query the app built |
+| `[!]` `log-errors` | an entry of level 3 or higher that no finding above reports |
 | `[!]` `log-long-transaction` | a transaction that took longer than 1s |
 | `[!]` `log-deadlock` | a deadlock, or a locked database |
+| `[i]` `route-parameter-missing` | a route answers 500 only because the request has no value for a parameter outside the path, and its type allows no `null`; from Nextcloud 33 on, the server answers 400 where the parameter stands on the line of the method name |
+| `[i]` `log-dirty-reads` | "dirty table reads": a read after a write in one request, of a query the app built; it matters only with a read replica |
+| `[i]` `log-environment` | an error about what the test server lacks: `LocalServerException`, a failed connection or name lookup, a rate limit, "not configured" |
 | `[i]` `log-dirty-reads-server` | "dirty table reads" of a query the server builds, in its files cache for one, while the app only calls its API |
 | `[i]` `log-deprecations` | a PHP deprecation |
 | `[i]` `routes-skipped` | routes not requested for want of a parameter value |
@@ -430,8 +432,8 @@ Then the findings:
 | `[i]` `config-without-lexicon` | app config read and written without a config lexicon |
 | `[!]` `http-client-direct` | an outgoing HTTP request past `OCP\Http\Client\IClientService`: curl, Guzzle or a stream to a URL |
 | `[!]` `route-target-missing` | a route names a controller class or a method that is not there, or a method that is not public |
-| `[!]` `route-duplicate` | one verb and path, or one route name, declared twice. Routes that their `requirements` tell apart are two routes |
-| `[!]` `route-unreferenced` | a route outside OCS that nothing in the app calls. A text the frontend joins to a value before it, `${base}/recipes`, counts as the end of a path |
+| `[!]` `route-duplicate` | one verb and path, or one route name, declared twice, each with the line of its entry. Routes that their `requirements` tell apart are two routes |
+| `[!]` `route-unreferenced` | a route outside OCS that nothing in the app calls. A text the frontend joins to a value before it, `${base}/recipes`, counts as the end of a path; a name built as `Application::APP_ID . '.page.index'` counts, and one a helper builds as `'<id>.api.' . $name` counts with each text the PHP source passes it |
 | `[i]` `cors-unreferenced` | the same for a route whose method has `CORS` or that answers OPTIONS, which is there for clients outside the app |
 | `[i]` `ocs-unreferenced` | the same for an OCS route, which is there for clients outside the app |
 | `[!]` `frontend-url-without-route` | the frontend or a template builds a URL below `/apps/<id>/` that no route matches |
