@@ -22,7 +22,7 @@ The lint workflows of [ncmake-workflows](https://github.com/ernolf/ncmake-workfl
 | `make lint-actions-security` | zizmor | what makes a workflow or action definition attackable |
 | `make lint-containerfiles` | hadolint, with shellcheck over every `RUN` | every tracked Containerfile and Dockerfile |
 | `make lint-markdown` | markdownlint-cli2 | every tracked Markdown file |
-| `make lint-php-syntax` | `php -l`, once per PHP version | every tracked PHP file |
+| `make lint-php-syntax` | `php -l`, once per PHP version | the tracked PHP files outside `vendor/`, `node_modules/` and a path with `{{` |
 | `make lint-shell` | shellcheck and the rule [`unset-local`](#-unset-local) | every tracked shell script |
 | `make lint-version` | the analyser itself | the version of `package.json`, `composer.json` and `package-lock.json` against `appinfo/info.xml` |
 | `make lint-vue-imports` | the analyser itself | imports of the `@nextcloud/vue` root in the tracked source files |
@@ -45,7 +45,7 @@ A configuration of the tool in the repository wins, as it does on the runner. Wi
 - `lint-markdown` and `lint-yaml` read the repository's configuration of markdownlint-cli2 and of yamllint.
 - `lint-vue-imports` finds a static or dynamic import, a re-export, a `require` and a `vi.mock` or `jest.mock` of the root in `.vue`, `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, `.mts`, `.cts` and `.tsx` files. An entry point such as `@nextcloud/vue/components/NcButton` passes.
 - `lint-version` compares `version` of `package.json` and `composer.json`, and `version` and `packages[""].version` of `package-lock.json`, with `<version>` of `appinfo/info.xml`, as written: `1.2.0-beta.1` is not `1.2.0-rc.1`. A version that differs is one finding, which names every place that states it. A file that states no version is not checked, and a repository without `appinfo/info.xml` passes. `make version` bumps them all in one step.
-- `lint-web` passes a repository with a `package.json`, or with its frontend in `js/` and `js/package.json` there, which lints through its own scripts, and leaves out minified `*.min.js` and `*.min.css`.
+- `lint-web` passes a repository with a `package.json`, or with its frontend in `js/` and `js/package.json` there, which lints through its own scripts, and leaves out minified `*.min.js` and `*.min.css` and the output of a bundler (a `.map` or `.LICENSE.txt` beside the file, or `__webpack_require__` or a `sourceMappingURL` comment in it). Its default ESLint configuration gives `test/` and `tests/` the Node globals.
 - `lint-php-syntax` checks the PHP versions of `PHP_VERSIONS`, of a `.php-version` file or the default, separated by spaces, commas or semicolons; a word that is not digits and dots is refused: `make lint-php-syntax PHP_VERSIONS="8.1 8.3"`. In an app the default is the PHP range its servers run on, the floor and the ceiling that `php-compat` derives from `appinfo/info.xml` and the `lib/versioncheck.php` of the servers; outside an app it is `8.2 8.4`.
 
 ## 🚦 What fails and what passes
