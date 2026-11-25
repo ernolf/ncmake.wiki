@@ -179,6 +179,16 @@ Every other check reads the checkout. None of them shows what happens when a ser
 
 The server is an image, `ghcr.io/ernolf/ncmake-server:<major>`, published by [ncmake-images](https://github.com/ernolf/ncmake-images) for every maintained major and for master: the release tarball of the major, or the daily one of master, installed on SQLite, on the newest PHP the major runs on. Two servers run, the lowest and the highest major of `<nextcloud min-version>` and `max-version` that an image exists for. Declared majors below the lowest image are named, not installed.
 
+The database is the one `<dependencies><database>` allows. Nextcloud refuses an app that does not name the database the server runs on.
+
+| `<database>` of the app | The server runs on |
+|---|---|
+| none, or sqlite among them | SQLite, as the image is installed |
+| pgsql and not sqlite | PostgreSQL: the server is installed anew on `ghcr.io/nextcloud-releases/aio-postgresql` beside it, which shares its network and is removed with its volume after the run |
+| only mysql or oci | nothing: `[i]` the app cannot be tested on the images |
+
+The PHP of each server is the newest its major runs on. Where it is above `<php max-version>`, Nextcloud refuses the app: `[!]`, the app is not fit for that server as it declares itself. The run then raises max-version in the copy of the app to the PHP of the server and goes on, so the finding says whether the code runs there anyway and the declaration only lags behind. Where the app does not enable even so, it runs once more on `ncmake-server:<major>-php<minor>`, the same server on the PHP of max-version, and the finding holds what that run found.
+
 On each server:
 
 1. the staged app is copied into `custom_apps` and enabled with `occ app:enable`
@@ -192,7 +202,10 @@ On each server:
 | `[!]` | a request is answered with a server error (5xx) |
 | `[!]` | `cron.php` fails |
 | `[!]` | the log has an entry of level 3 (error) or higher that names the app: logged for it, or with a path in `custom_apps/<app id>/` |
+| `[!]` | the server refuses the app for its `<php max-version>` |
+| `[!]` | the server could not be installed on PostgreSQL |
 | `[i]` | an entry of that level that does not name the app |
+| `[i]` | the app names only databases the images do not run on |
 
 `PHPUNIT=1` runs the PHPUnit suite of the app on each server as well, after `nextcloud.log` is read, so what the tests log is no finding of the install. The suite needs what the stage leaves out, `tests/`, the configuration and the dev dependencies: the checkout is copied into `build/install-test/phpunit/` and `composer install` runs there as `make composer ARGS=install` runs it, so PHPUnit is the app's own, from `vendor-bin/phpunit` or `require-dev`. That copy takes the place of the app in `custom_apps/<app id>/`, where `tests/bootstrap.php` of an app expects it. The configuration is the one the `test:unit` script of `composer.json` names, otherwise the first configuration file PHPUnit looks for, in the root or in `tests/`: the names of `phpunit` in `data/tool-configs.json`. `COVERAGE=1` implies `PHPUNIT=1` and switches pcov of the server on; `coverage.xml` (Clover) and `coverage/` (HTML) stay in `build/install-test/<tag>/`. A tarball ships no tests, so `TARBALL=` takes neither.
 
@@ -205,7 +218,7 @@ On each server:
 
 `TARBALL=` installs a release tarball instead of the stage, a file or an https URL, the one the App Store ships for example. What a release ships can differ from the checkout, and only the shipped bytes show a file it lacks. Nothing is staged then: the id and the majors come from the `appinfo/info.xml` in the tarball, which must hold exactly one directory, and the JSON names `"source": "tarball"` and the file. It runs without a checkout as well, `make -f <ncmake Makefile> install-test TARBALL=...`; in the checkout of another app it stops.
 
-The container publishes no port, the requests come from inside it, and it is removed after the run. What each run left stays in `build/install-test/<tag>/`: the output of `occ` and `cron.php`, the status of each request, `nextcloud.log` and the output of the web server, with `PHPUNIT=1` also `phpunit.txt` and `junit.xml`. It exits 1 on a `[!]` finding. It needs podman or docker; `RUNTIME=bare` has no server to start.
+The container publishes no port, the requests come from inside it, and it is removed after the run. What each run left stays in `build/install-test/<tag>/`: the output of `occ` and `cron.php`, the status of each request, `nextcloud.log` and the output of the web server, with `PHPUNIT=1` also `phpunit.txt` and `junit.xml`. It exits 1 on a `[!]` finding. It needs podman or docker; `RUNTIME=bare` has no server to start. Where a build output that ships is missing, or the `<id>` of `info.xml` is no valid app id, it stops with `SKIPPED:`, as `runtime-audit` does: `make build` and `make consistency-audit` report those.
 
 ## 🧪 What runtime-audit checks
 
@@ -218,6 +231,8 @@ It runs `make php-audit` first. Its inventory has every route, command, backgrou
 3. every command the app adds runs with `--help`, every background job in the namespace of the app once with `occ background-job:execute --force-execute <id>`
 4. `occ setupchecks` runs, the settings pages of the app answer the admin, and the capabilities and a PROPFIND with `Depth: 1` are requested
 5. the app is disabled and enabled again
+
+The database and the PHP cap of the app are the ones `install-test` chooses: `[!]` `php-max-below-server` where the server refuses the max-version of the app, `[!]` `server-stopped` where the server could not be installed on PostgreSQL, `[i]` `server-db-untestable` for an app that names only mysql or oci.
 
 Route parameters are not guessed. A parameter is filled from the defaults of the route, or from `runtime_params` in `ncmake.mk`:
 
