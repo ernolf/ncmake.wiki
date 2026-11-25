@@ -189,6 +189,8 @@ The database is the one `<dependencies><database>` allows. Nextcloud refuses an 
 
 The PHP of each server is the newest its major runs on. Where it is above `<php max-version>`, Nextcloud refuses the app: `[!]`, the app is not fit for that server as it declares itself. The run then raises max-version in the copy of the app to the PHP of the server and goes on, so the finding says whether the code runs there anyway and the declaration only lags behind. Where the app does not enable even so, it runs once more on `ncmake-server:<major>-php<minor>`, the same server on the PHP of max-version, and the finding holds what that run found.
 
+An app can use the classes of another app, `OCA\Impersonate\…` for example, and `info.xml` has no way to name that app: the test server does not have it, and what fails for it is no fault of the app. Where an error of the run names a class of `OCA\<X>` that the server does not have, the run looks in the App Store for the app of that namespace: the id that `<X>` stands for, lowercased, or with `_` before each inner capital, and its newest stable release that allows that server, and its PHP where one does. The tarball is checked for that namespace in its `info.xml`, copied into `custom_apps` and enabled before the app, and the run starts once more, up to three times for apps the previous one brought to light. What it found and what it could not stays in `build/install-test/deps/<tag>/`. Everything the missing apps cause is one `[i]` finding, which names the apps, the namespaces no app of the App Store stands for and the log entries behind it; the requests, the cron run and the log entries it covers are no findings of their own.
+
 On each server:
 
 1. the staged app is copied into `custom_apps` and enabled with `occ app:enable`
@@ -206,6 +208,7 @@ On each server:
 | `[!]` | the server could not be installed on PostgreSQL |
 | `[i]` | an entry of that level that does not name the app |
 | `[i]` | the app names only databases the images do not run on |
+| `[i]` | the app needs an app the server does not have: fetched from the App Store, or found nowhere |
 
 `PHPUNIT=1` runs the PHPUnit suite of the app on each server as well, after `nextcloud.log` is read, so what the tests log is no finding of the install. The suite needs what the stage leaves out, `tests/`, the configuration and the dev dependencies: the checkout is copied into `build/install-test/phpunit/` and `composer install` runs there as `make composer ARGS=install` runs it, so PHPUnit is the app's own, from `vendor-bin/phpunit` or `require-dev`. That copy takes the place of the app in `custom_apps/<app id>/`, where `tests/bootstrap.php` of an app expects it. The configuration is the one the `test:unit` script of `composer.json` names, otherwise the first configuration file PHPUnit looks for, in the root or in `tests/`: the names of `phpunit` in `data/tool-configs.json`. `COVERAGE=1` implies `PHPUNIT=1` and switches pcov of the server on; `coverage.xml` (Clover) and `coverage/` (HTML) stay in `build/install-test/<tag>/`. A tarball ships no tests, so `TARBALL=` takes neither.
 
@@ -232,7 +235,7 @@ It runs `make php-audit` first. Its inventory has every route, command, backgrou
 4. `occ setupchecks` runs, the settings pages of the app answer the admin, and the capabilities and a PROPFIND with `Depth: 1` are requested
 5. the app is disabled and enabled again
 
-The database and the PHP cap of the app are the ones `install-test` chooses: `[!]` `php-max-below-server` where the server refuses the max-version of the app, `[!]` `server-stopped` where the server could not be installed on PostgreSQL, `[i]` `server-db-untestable` for an app that names only mysql or oci.
+The database and the PHP cap of the app are the ones `install-test` chooses: `[!]` `php-max-below-server` where the server refuses the max-version of the app, `[!]` `server-stopped` where the server could not be installed on PostgreSQL, `[i]` `server-db-untestable` for an app that names only mysql or oci. The apps it needs from the App Store are fetched the same way, into `build/runtime-audit/deps/<tag>/`; what their absence causes, a route, a command or a job that fails or is not loaded, and the log entries behind it, is the one `[i]` finding `needs-app`, and the server gets no `[ok]` then.
 
 Route parameters are not guessed. A parameter is filled from the defaults of the route, or from `runtime_params` in `ncmake.mk`:
 
