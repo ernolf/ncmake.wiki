@@ -9,7 +9,7 @@ Every target at a glance, and what a machine needs to run them.
 | Area | Targets |
 |---|---|
 | Release versioning | `version`, `changelog`, `tag`, `stable-branch` |
-| Build | `build`, `dist`, `composer ARGS=...`, `npm ARGS=...`, `psalm [ARGS=...]`, `reuse [FORCE=1]` |
+| Build | `build`, `dist`, `composer ARGS=...`, `npm ARGS=...`, `psalm [ARGS=...]`, `reuse [FORCE=1] [FIX=1]` |
 | Local deploy | `rsync TARGET=...`, `cp TARGET=...` |
 | Bundle analysis (module) | `bundle-report [ARGS=...] [JSON=...]`, `build-audit [ARGS=...] [JSON=...]` |
 | Checkout audit (module) | `consistency-audit [ARGS=...] [JSON=...] [NO_NETWORK=1]`, `build-verify [ARGS=...] [JSON=...]`, `changelog-lint [ARGS=...] [JSON=...]`, `php-compat [PHP=all] [NEXT=1] [ARGS=...] [JSON=...]`, `install-test [NC=all\|"<major> ..."] [TARBALL=...] [PHPUNIT=1] [COVERAGE=1] [ARGS=...] [JSON=...]`, `runtime-audit [NC=all\|"<major> ..."] [ARGS=...] [JSON=...]`, `profile [NC=all\|"<major> ..."] [PREVIOUS=...\|none] [ARGS=...] [JSON=...]`, `deps-audit [ARGS=...] [JSON=...] [NO_ADVISORIES=1]`, `php-audit [ARGS=...] [JSON=...]`, `secrets-audit [SCOPE=shipped\|history] [TARBALL=...] [COMMITS=...] [ARGS=...] [JSON=...]`, `secrets-ignore [REASON=...] [COMMIT=1\|PR=1]` |
@@ -28,6 +28,8 @@ A repository that is no Nextcloud app, without `appinfo/info.xml`, can use the s
 `make psalm` runs `composer psalm` on ncmake-php at the PHP ceiling of Nextcloud master; install the dev tools once with `make composer ARGS=install` beforehand. `ARGS` is forwarded past composer's own options (`composer psalm -- ...`), so `make psalm ARGS="--show-info=true"` reaches psalm. Details on [[Building and packaging]].
 
 `make reuse` lints only a repository that is set up for REUSE, that is one with `LICENSES/`, `REUSE.toml` or `.reuse/dep5`. Without any of them it says so in one line and exits non-zero, rather than list every file of a repository that never claimed compliance. `FORCE=1` runs the full lint anyway, with `ARGS` passed on as usual.
+
+A license that a file names but whose text `LICENSES/` lacks is reported as missing, as MIT is once the stub is committed to an app under another license. `FIX=1` downloads the text of every missing SPDX license into `LICENSES/` before the lint. A missing `LicenseRef-` has no text to download: it is named, and its text goes into `LICENSES/<id>.txt` by hand. `reuse download --all` is not used for this, because it creates an empty file for a `LicenseRef-`, which the lint then accepts. Without `FIX=1`, a lint that reports missing licenses ends with a hint at it.
 
 `make bundle-report` reports what a browser downloads when a page of this app opens, and which packages those bytes are made of. It reads the build output and nothing else, so `make build` comes first. `make build-audit` reads the half that never ships — bundler config, `package.json`, `src/` — and prices what it finds there in the bytes the build delivers. Options, output and findings: [[Bundle analysis]].
 

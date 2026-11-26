@@ -11,6 +11,8 @@ curl -fLO https://raw.githubusercontent.com/ernolf/ncmake/main/bootstrap/GNUmake
 git add GNUmakefile
 ```
 
+In an app set up for REUSE, `make reuse FIX=1` adds the MIT text the stub needs to `LICENSES/`; commit it with the stub.
+
 That single file is all your repository carries. → **[[Getting started]]**
 
 ## 2. Run `make` and read the help
