@@ -498,7 +498,7 @@ A route counts as called when its name or its path is in the PHP source, the tem
 
 The parser is the release `data/tools.json` of ncmake names, the tarball of the commit Packagist records for it. It is fetched once into `tools/` of the ncmake cache and mounted read-only into the container. Nothing is installed into the app, and no `composer.json` or `composer.lock` changes.
 
-The report is written to `build/reports/php-audit.txt` and `build/reports/php-audit.json`, and what the PHP half read stays in `build/php-audit`. The exit code is 0 with or without findings, and 2 when the run could not be carried out.
+The report is written to `build/reports/php-audit.txt` and `build/reports/php-audit.json`, and what the PHP half read stays in `build/php-audit`. The exit code is 0 with or without findings, and 2 when the run could not be carried out. The gates are the lint-migrations and lint-ocp workflows of [ncmake-workflows](https://github.com/ernolf/ncmake-workflows): the first fails on the `[!]` findings of the `migration-*` rules, the second on `ocp-missing` and `ocp-since-above-min`.
 
 ## 🔑 What secrets-audit checks
 
