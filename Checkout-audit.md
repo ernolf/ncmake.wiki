@@ -71,6 +71,24 @@ The audit asks whether each link of the App Store listing in `info.xml` answers:
 
 A tag the checkout lacks but origin has, as in a shallow clone, answers and is checked like any other link. `NO_NETWORK=1` leaves the links unchecked, and the report says so.
 
+### 🙈 Ignore files
+
+Some findings are known and meant to stay, such as a short donation address that redirects. The checkout says so in a file under `.ncmake/ignore/<target>/`, named after the id of the finding. One entry per line; `#` at the start of a line or after a space starts a comment, so a REUSE header fits:
+
+```
+# .ncmake/ignore/consistency-audit/link-redirect
+# SPDX-FileCopyrightText: 2026 Jane Doe
+# SPDX-License-Identifier: AGPL-3.0-or-later
+https://PayPal.Me/jane    # the short address is the one we hand out
+```
+
+| file | entry | left out |
+|---|---|---|
+| `.ncmake/ignore/consistency-audit/link-redirect` | a URL as `info.xml` states it | its permanent redirect |
+| `.ncmake/ignore/consistency-audit/link-error` | a URL as `info.xml` states it | its error or timeout, for a server that refuses requests without a browser |
+
+A listed link that is dead is still `link-dead`. The findings that read a file name it. `.gitleaksignore` stays where gitleaks reads it, in the root.
+
 ### 🎨 The icon in the app list
 
 From Nextcloud 34 on, the app list does not show the app icon as an image. It inlines the SVG, removes fill declarations from it first and fills what is left without one with the text colour. An icon that looks right everywhere else can then draw differently there, and only there. Where `<nextcloud max-version>` reaches such a major, the audit reads the icon the server picks from `img/` as the list draws it:
