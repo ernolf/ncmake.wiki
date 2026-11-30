@@ -52,6 +52,8 @@ This is the syntax of the Nextcloud backport bot, so it is familiar to anyone wh
 - **Branch:** `ncmake/backport/<number>/<target branch>`, for example `ncmake/backport/42/stable0.7`.
 - **Title:** the original title with the target branch appended, `fix: keep the label [stable0.7]`.
 - **Body:** a link to the original pull request and the list of commits.
+- **Labels:** every label of the original pull request, plus `backport`. A repository without the label `backport` gets it created on the first backport.
+- **Assignee:** the assignees of the original pull request; when it has none, the author of the `/backport to …` comment.
 
 Review and merge it like any other pull request against the line. Its branch goes away after the merge through [[Automatically delete head branches|Deleting merged branches]] or the `branch-cleanup` workflow.
 
