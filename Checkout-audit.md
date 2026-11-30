@@ -71,6 +71,17 @@ The audit asks whether each link of the App Store listing in `info.xml` answers:
 
 A tag the checkout lacks but origin has, as in a shallow clone, answers and is checked like any other link. `NO_NETWORK=1` leaves the links unchecked, and the report says so.
 
+### 🎨 The icon in the app list
+
+From Nextcloud 34 on, the app list does not show the app icon as an image. It inlines the SVG, removes fill declarations from it first and fills what is left without one with the text colour. An icon that looks right everywhere else can then draw differently there, and only there. Where `<nextcloud max-version>` reaches such a major, the audit reads the icon the server picks from `img/` as the list draws it:
+
+| id | level | when |
+|---|---|---|
+| `app-icon-inline` | `[!]` | a shape without a fill that the list fills, an outline then becoming a solid shape; a fill inside a `<mask>` or `<pattern>`, which the list removes; shapes of different colours that all become the text colour. Each with the element and its line |
+| `app-icon-inline` | `[ok]` | the icon keeps its look in the list |
+
+`style="fill:none"` survives what the list removes, `fill="none"` does not. Which majors inline the icon, which files the server tries and what it removes is generated data of ncmake, `data/nextcloud-app-icon.json`, read from the server's sources.
+
 It also names the build file make reads: of `GNUmakefile`, `makefile` and `Makefile`, only the first one present. It warns when that file hides an ncmake stub or copy, so that no ncmake target exists, and points a stub still committed as `Makefile` or `makefile` to `git mv <name> GNUmakefile`.
 
 Each of those is reported once, with the reason it matters, and never as a score. What the checkout does not state is named as not stated instead of being guessed at. What the audit goes by about the world outside comes from the generated data of ncmake (see [[How ncmake understands your app]]): the oldest Nextcloud major still maintained, from the Maintenance and Release Schedule of nextcloud/server, the newest released major, the highest major among the release tags `vX.Y.Z` of nextcloud/server (a beta or rc tag is no release), the major nextcloud/server develops on master, from its `version.php`, and, for an app with a `package.json`, the Node.js release schedule. A `<nextcloud max-version>` beyond master names servers nobody has run the app on; one beyond the newest release plus one breaks the publishing rules, which happens while the next major is branched and not yet released. Either is a `[!]` finding. The report says where each value came from; where the data cannot be read, offline before its first fetch, the comparisons that need it are named as not made. Which files count as the configuration of ESLint, Stylelint, Psalm, PHPUnit and PHP-CS-Fixer is generated data too, `data/tool-configs.json`, taken from the source of each tool; without it those tools are named as not checked. The licences of `package.json` and `composer.json` are held against the SPDX licence list, `data/spdx-licenses.json`: an id SPDX marks deprecated is named with the id that replaced it, and without the list a licence is shown as written and named as not held against it.
