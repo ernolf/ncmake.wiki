@@ -38,7 +38,7 @@ The manager knows three sources, and looks them up in this order:
 | Source | Content |
 |---|---|
 | `local` | the folder `.ncmake/workflows/` of your app: [workflows of its own](#-workflows-of-your-own), if it has any |
-| `ncmake` | the templates of [ernolf/ncmake-workflows](https://github.com/ernolf/ncmake-workflows), see [below](#-the-workflows-ncmake-ships): the release workflow, the updater, the backport command, the branch cleanup, the install test and fifteen lint gates |
+| `ncmake` | the templates of [ernolf/ncmake-workflows](https://github.com/ernolf/ncmake-workflows), see [below](#-the-workflows-ncmake-ships): the release workflow, the updater, the backport command, the branch cleanup, the install test and nineteen lint gates |
 | `nextcloud` | the official [nextcloud/.github workflow templates](https://github.com/nextcloud/.github/tree/master/workflow-templates): lint-php, lint-info-xml, psalm-matrix, phpunit, reuse, block-unconventional-commits and many more |
 
 Discovery is live: the manager lists the sources via the GitHub API at run time, so a workflow added upstream appears in `make workflows-list` immediately — no ncmake update involved. On a name collision the first listed source wins: a workflow of your own overrides a template of the same name, and an `ncmake` template a Nextcloud one. A source you [add yourself](#-further-sources) ranks between `local` and `ncmake`.
@@ -47,7 +47,7 @@ The Nextcloud templates are worth a special note: they are largely **self-config
 
 ## 🧰 The workflows ncmake ships
 
-The `ncmake` source carries twenty workflows. They live in [ernolf/ncmake-workflows](https://github.com/ernolf/ncmake-workflows), which lints them and keeps their actions current with Dependabot, so a template changes without an ncmake release. Four drive ncmake's own machinery, one installs the app on real servers, and fifteen are lint gates that the Nextcloud templates do not cover:
+The `ncmake` source carries twenty-four workflows. They live in [ernolf/ncmake-workflows](https://github.com/ernolf/ncmake-workflows), which lints them and keeps their actions current with Dependabot, so a template changes without an ncmake release. Four drive ncmake's own machinery, one installs the app on real servers, and nineteen are lint gates that the Nextcloud templates do not cover:
 
 | Workflow | What it does | Check to require |
 |---|---|---|
@@ -71,6 +71,10 @@ The `ncmake` source carries twenty workflows. They live in [ernolf/ncmake-workfl
 | `lint‑secrets.yml` | fails on a key or a token in the commits of the push or the pull request | `lint-secrets` |
 | `lint‑migrations.yml` | fails on a migration the server stops the install or the update on | `lint-migrations` |
 | `lint‑ocp.yml` | fails on a call of the public API that a declared Nextcloud major does not have | `lint-ocp` |
+| `lint‑routes.yml` | fails on a route to a missing controller method, a route declared twice and a URL of the frontend no route matches | `lint-routes` |
+| `lint‑autoloader.yml` | fails on a class the server cannot load the way the app ships it, and on a package the server ships itself | `lint-autoloader` |
+| `lint‑info‑xml‑classes.yml` | fails on a class `info.xml` or `registerSetupCheck()` names that is missing or of the wrong kind | `lint-info-xml-classes` |
+| `lint‑openapi.yml` | fails where the committed `openapi*.json` and the OCS routes differ | `lint-openapi` |
 
 The generic lint gates, from `lint-shell` to `lint-version`, find their own work with `git ls-files`, so there is nothing to configure and no path to list, and a repository that has nothing of that kind in it passes instead of failing. Only `lint-version` reads `appinfo/info.xml` and the manifests, and a repository without `appinfo/info.xml` passes it, so they all fit a plain repository just as well as a Nextcloud app.
 
@@ -126,12 +130,18 @@ The `.mjs` extension makes the file an ES module whether or not the repository h
 
 **`lint-version`** runs `make lint-version` of the [[Lint]] module the same way. It fails when `package.json`, `composer.json` or `package-lock.json` states a version other than `appinfo/info.xml`, compared as written, or when one of them is not valid JSON. `make version` bumps them all in one step, so the gate catches a bump made by hand.
 
-**`lint-deps`**, **`lint-licences`**, **`lint-secrets`**, **`lint-migrations`** and **`lint-ocp`** are the gates of the [[Checkout audit]]. Each runs its audit target on the checkout, the target you run on your own machine, fails on its own `[!]` findings only and lists them in the job summary. None needs a build. A repository without `appinfo/info.xml` passes all of them but `lint-secrets`, which reads the history of any repository.
+**`lint-deps`**, **`lint-licences`**, **`lint-secrets`**, **`lint-migrations`**, **`lint-ocp`**, **`lint-routes`**, **`lint-autoloader`**, **`lint-info-xml-classes`** and **`lint-openapi`** are the gates of the [[Checkout audit]]. Each runs its audit target on the checkout, the target you run on your own machine, fails on its own `[!]` findings only and lists them in the job summary. None needs a build. A repository without `appinfo/info.xml` passes all of them but `lint-secrets`, which reads the history of any repository.
 
 - `lint-deps` runs `make deps-audit` and fails on a vulnerable shipped dependency at the severity of the repository variable `LINT_DEPS_SEVERITY` or above: `critical`, `high`, `medium`, `low` or `info`, `high` without it (`gh variable set LINT_DEPS_SEVERITY -b medium`). An advisory without a severity fails at every threshold. The workflow also runs every day, because an advisory published tomorrow concerns today's release. The log and the job summary of a public repository are public, so they name the package, the version, the lock file, the severity, the fixed version and the advisory ids, never the text of an advisory.
 - `lint-licences` runs `make deps-audit NO_ADVISORIES=1` and fails on `licence-incompatible`, `licence-non-free` and `licence-missing`.
 - `lint-secrets` runs `make secrets-audit SCOPE=history` over the commits of the push or the pull request, not over the whole history, so an old leak that was revoked does not block every run. A push whose previous tip is not in the history, a new branch or a force push, scans every commit. gitleaks redacts, so the log and the job summary name the rule, the file, the line and the commit, never the secret; `make secrets-ignore` silences a finding that is revoked and meant to stay.
-- `lint-migrations` and `lint-ocp` run `make php-audit`. The first fails on the `[!]` findings of the `migration-*` rules, the second on `ocp-missing` and `ocp-since-above-min`, each with every place in the job summary.
+- The others run `make php-audit`, each with every place in the job summary:
+  - `lint-migrations` fails on the `[!]` findings of the `migration-*` rules.
+  - `lint-ocp` fails on `ocp-missing` and `ocp-since-above-min`.
+  - `lint-routes` fails on `route-target-missing`, `route-duplicate` and `frontend-url-without-route`, and on `route-unreferenced` once the repository variable `LINT_ROUTES_UNREFERENCED` is `true` (`gh variable set LINT_ROUTES_UNREFERENCED -b true`). It is off by default, because a client outside the app calls routes the analyser cannot see.
+  - `lint-autoloader` fails on the `[!]` findings of `autoloader-*`, on `namespace-mismatch`, `psr-0` and `vendor-shadows-server`.
+  - `lint-info-xml-classes` fails on `info-xml-class-missing`, `info-xml-class-wrong-type`, `setup-check-wrong-type` and `repair-expensive-step`.
+  - `lint-openapi` fails on `openapi-drift`. It compares the routes with the committed specification and does not generate it, so unlike the `openapi` workflow of nextcloud/.github it needs neither psalm nor openapi-extractor in the app.
 
 ## 🏠 Workflows of your own
 
