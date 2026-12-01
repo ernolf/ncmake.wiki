@@ -74,4 +74,4 @@ Personal repositories cannot share an organization secret, so add both to every 
 
 ---
 
-Background on tokens, `GITHUB_TOKEN` and secrets: [[GitHub tokens and PAT|GitHub PAT]]. This app is used by the [[workflow updater|Workflow updater]] and the [[backport command|Backport]].
+Background on tokens, `GITHUB_TOKEN` and secrets: [[GitHub tokens and PAT|GitHub PAT]]. This app is used by the [[workflow updater|Workflow updater]], the [[backport command|Backport]] and the [[dependency updater|Workflows]].
