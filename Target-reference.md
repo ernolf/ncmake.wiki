@@ -9,7 +9,7 @@ Every target at a glance, and what a machine needs to run them.
 | Area | Targets |
 |---|---|
 | Release versioning | `version`, `changelog`, `tag`, `stable-branch` |
-| Build | `build`, `dist`, `composer ARGS=...`, `npm ARGS=...`, `psalm [ARGS=...]`, `reuse [FORCE=1] [FIX=1]` |
+| Build | `build`, `dist`, `composer ARGS=...`, `npm ARGS=...`, `psalm [ARGS=...]`, `cs [FIX=1] [ARGS=...]`, `reuse [FORCE=1] [FIX=1]` |
 | Local deploy | `rsync TARGET=...`, `cp TARGET=...` |
 | Bundle analysis (module) | `bundle-report [ARGS=...] [JSON=...]`, `build-audit [ARGS=...] [JSON=...]` |
 | Checkout audit (module) | `consistency-audit [ARGS=...] [JSON=...] [NO_NETWORK=1]`, `build-verify [ARGS=...] [JSON=...]`, `changelog-lint [ARGS=...] [JSON=...]`, `php-compat [PHP=all] [NEXT=1] [ARGS=...] [JSON=...]`, `install-test [NC=all\|"<major> ..."] [TARBALL=...] [PHPUNIT=1] [COVERAGE=1] [ARGS=...] [JSON=...]`, `runtime-audit [NC=all\|"<major> ..."] [ARGS=...] [JSON=...]`, `profile [NC=all\|"<major> ..."] [PREVIOUS=...\|none] [ARGS=...] [JSON=...]`, `deps-audit [ARGS=...] [JSON=...] [NO_ADVISORIES=1] [FIX=1]`, `php-audit [ARGS=...] [JSON=...]`, `secrets-audit [SCOPE=shipped\|history] [TARBALL=...] [COMMITS=...] [ARGS=...] [JSON=...]`, `secrets-ignore [REASON=...] [COMMIT=1\|PR=1]` |
@@ -25,7 +25,7 @@ Targets marked `[m]` in the help are maintainer-only: they need repository write
 
 A repository that is no Nextcloud app, without `appinfo/info.xml`, can use the stub as well. The targets that read only the repository run there: `reuse`, `secrets-audit`, `secrets-ignore`, `consistency-audit` and every `lint-*` target. Every other target needs the app id and stops with *no valid <id> found in appinfo/info.xml*.
 
-`make psalm` runs `composer psalm` on ncmake-php at the PHP ceiling of Nextcloud master; install the dev tools once with `make composer ARGS=install` beforehand. `ARGS` is forwarded past composer's own options (`composer psalm -- ...`), so `make psalm ARGS="--show-info=true"` reaches psalm. Details on [[Building and packaging]].
+`make psalm` runs `composer psalm` on ncmake-php at the PHP ceiling of Nextcloud master; install the dev tools once with `make composer ARGS=install` beforehand. `ARGS` is forwarded past composer's own options (`composer psalm -- ...`), so `make psalm ARGS="--show-info=true"` reaches psalm. `make cs` runs `composer cs:check` on the PHP floor instead, where PHP CS Fixer knows the syntax; `FIX=1` runs `composer cs:fix`. Details on [[Building and packaging]].
 
 `make reuse` lints only a repository that is set up for REUSE, that is one with `LICENSES/`, `REUSE.toml` or `.reuse/dep5`. Without any of them it says so in one line and exits non-zero, rather than list every file of a repository that never claimed compliance. `FORCE=1` runs the full lint anyway, with `ARGS` passed on as usual.
 
