@@ -38,8 +38,11 @@ Each run takes the commits since the last commit that changed `CHANGELOG.md`, an
 | `make changelog AMEND=1 PR=1` | the same, then pushes the branch and opens its pull request with the commit's subject and body |
 | `make changelog COMMIT=1` | from `main` or `stable*`: commits on `ncmake/docs/changelog`, one bullet per new entry, and prints the push command |
 | `make changelog PR=1` | implies `COMMIT=1`, pushes and opens the pull request |
+| `make changelog EOL=lf` | writes the whole file with LF line endings, `EOL=crlf` with CRLF, when `.gitattributes` gives `CHANGELOG.md` no `eol` |
 
-On `stableX.Y` the branch is `ncmake/docs/changelog-stableX.Y`, and the pull request goes against the line. `BODY=<path>` replaces the text below the bullets of the pull request. Like the workflow targets, `COMMIT=1` refuses when the branch already exists locally or on origin, and discards it again when there was nothing to commit; see [[Workflows]].
+On `stableX.Y` the branch is `ncmake/docs/changelog-stableX.Y`, and the pull request goes against the line. `BODY=<path>` replaces the text below the bullets of the pull request. Like the workflow targets, `COMMIT=1` refuses when the branch already exists locally or on origin, and discards it again when there was nothing to commit; see [[Workflows]]. On any other branch `COMMIT=1` and `PR=1` refuse and name the `AMEND=1` way, which is the one that works there while the commit is unpushed.
+
+`CHANGELOG.md` is written with one line ending: the `eol` that `.gitattributes` gives it (for example `* text=auto eol=lf`), else `EOL=lf` or `EOL=crlf`, else LF. A file with even one CRLF line and neither stops the run, and so does an `EOL=` that contradicts `.gitattributes`. The run names the lines whose ending it changed.
 
 ## Maintenance lines
 
