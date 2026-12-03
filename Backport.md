@@ -8,6 +8,7 @@ A fix merged into `main` usually has to reach the [maintenance lines](https://gi
 - [Installing it](#-installing-it)
 - [The command](#-the-command)
 - [The backport pull request](#-the-backport-pull-request)
+- [Rebasing a backport pull request](#-rebasing-a-backport-pull-request)
 - [When it cannot backport](#-when-it-cannot-backport)
 - [Reactions](#-reactions)
 - [Why the merge trigger is push](#-why-the-merge-trigger-is-push)
@@ -51,15 +52,29 @@ This is the syntax of the Nextcloud backport bot, so it is familiar to anyone wh
 - **Commit message:** the title of the backport, then the message of every original commit, sign-offs included, each followed by the `(cherry picked from commit …)` line `git cherry-pick -x` adds.
 - **Branch:** `ncmake/backport/<number>/<target branch>`, for example `ncmake/backport/42/stable0.7`.
 - **Title:** the original title with the target branch appended, `fix: keep the label [stable0.7]`.
-- **Body:** a link to the original pull request and the list of commits.
+- **Body:** a link to the original pull request, the list of commits and the [rebase command](#-rebasing-a-backport-pull-request).
 - **Labels:** every label of the original pull request, plus `backport`. A repository without the label `backport` gets it created on the first backport.
-- **Assignee:** the assignees of the original pull request; when it has none, the author of the `/backport to …` comment.
+- **Assignee:** the assignees of the original pull request; when it has none, the author of the command.
 
 Review and merge it like any other pull request against the line. Its branch goes away after the merge through [[Automatically delete head branches|Deleting merged branches]] or the `branch-cleanup` workflow.
 
+## 🔁 Rebasing a backport pull request
+
+When the line moves on while a backport pull request is open, for example because another backport was merged, write a comment on the backport pull request:
+
+```text
+@ncmake-updater rebase
+```
+
+- **What it does:** the backport of the original pull request runs again on the current line, as a new `/backport to` on the original would. The branch is rebuilt, so the pull request stays the same, with its one verified, signed-off commit, and your checks run again.
+- **Where it counts:** on an open pull request from `ncmake/backport/<number>/<branch>` of the repository against that branch. On any other pull request the command belongs to the [workflow updater](https://github.com/ernolf/ncmake/wiki/Workflow-updater#-rebasing-its-pull-request).
+- **Who may ask:** the same as for `/backport to`. Reactions and answers go to the backport pull request.
+
+Use it instead of GitHub's **Update branch** button, which adds a merge commit to the branch.
+
 ## 🧱 When it cannot backport
 
-The job never leaves a half-done branch behind. Instead it answers on the original pull request:
+The job never leaves a half-done branch behind; a failed rebase leaves the backport pull request as it was. Instead it answers on the pull request the command is on:
 
 | Case | Answer |
 |---|---|
@@ -69,8 +84,9 @@ The job never leaves a half-done branch behind. Instead it answers on the origin
 | the command is not understood | the syntax |
 | the change is already on the target branch | that there is nothing to backport |
 | the pull request was closed without a merge | that there is nothing to backport |
+| a rebase on a closed backport pull request | that there is nothing to rebase |
 
-The manual backport for a conflict is the flow from [Releasing](https://github.com/ernolf/ncmake/wiki/Releasing#maintenance-lines): fetch the branch and the pull request, cherry-pick with `-x`, resolve, push and open the pull request yourself.
+The manual backport for a conflict is the flow from [Releasing](https://github.com/ernolf/ncmake/wiki/Releasing#maintenance-lines): fetch the branch and the pull request, cherry-pick with `-x`, resolve, push and open the pull request yourself. For a rebase the branch already exists, so the push in the answer is a `--force` push.
 
 ## 😀 Reactions
 
@@ -79,7 +95,7 @@ The comment with the command shows how far it got:
 | Reaction | Meaning |
 |---|---|
 | 👀 | picked up; on an open pull request it now waits for the merge |
-| 🚀 | the backport pull request is open |
+| 🚀 | the backport pull request is open, or rebuilt after a rebase |
 | 👎 | the backport failed, the answer says why |
 | 😕 | the command was not understood |
 

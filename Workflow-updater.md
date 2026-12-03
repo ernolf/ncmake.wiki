@@ -76,7 +76,7 @@ The updater reacts with 👀 as soon as it picks the comment up, and with 🚀 w
 > [!IMPORTANT]
 > Use the comment instead of GitHub's **Update with rebase** button. That button, like a `git rebase` in the runner, pushes commits that no key has signed, so the pull request loses its verified status and a branch protection that requires signed commits blocks the merge. The command goes through the API, where the app signs again, so every commit stays verified.
 
-Who may ask is what is checked: only a comment whose author association is `OWNER`, `MEMBER` or `COLLABORATOR` starts a run, so a passer-by cannot make the branch be rebuilt. The command counts only on a pull request of the updater, `ncmake/ci/workflow-update` or `ncmake/ci/workflow-update-stableX.Y` of this repository; on any other pull request and on plain issues the updater leaves it alone, so another workflow that opens pull requests through the same app can answer it on its own pull request.
+Who may ask is what is checked: only a comment whose author association is `OWNER`, `MEMBER` or `COLLABORATOR` starts a run, so a passer-by cannot make the branch be rebuilt. The command counts only on a pull request of the updater, `ncmake/ci/workflow-update` or `ncmake/ci/workflow-update-stableX.Y` of this repository; on any other pull request and on plain issues the updater leaves it alone, so another workflow that opens pull requests through the same app can answer it on its own pull request, as the [backport workflow](https://github.com/ernolf/ncmake/wiki/Backport#-rebasing-a-backport-pull-request) does.
 
 The command is listed in the pull-request body as well, so it is at hand where you need it.
 
