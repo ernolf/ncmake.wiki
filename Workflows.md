@@ -152,6 +152,8 @@ The `.mjs` extension makes the file an ES module whether or not the repository h
 - an entry that retires something in Actions, whatever it names;
 - any other entry but a release or an improvement that names an event, an action or a runner label of the workflows the repository maintains itself: those in `.github/workflows/` the manager does not manage, those in [`.ncmake/workflows/`](#-workflows-of-your-own) and the templates next to a `<name>.properties.json`. A managed copy is watched where its template lives.
 
+When the title of an entry names an event with a `_` in its name, such as `pull_request_target`, or an action `owner/repo` that the entry also has in code or links, only that subject decides, for an entry that retires something in Actions too. The issue opens when a workflow uses the subject and lists it alone; when none does, there is no issue and the log of the run says so. A plain event such as `push` is also an English word and does not count in a title.
+
 Each entry gets one issue, also once that is closed. The issue links the entry and lists what it names in which file, without quoting it, and is assigned to the owner when that is a user.
 
 ## 🏠 Workflows of your own
