@@ -38,7 +38,7 @@ The manager knows three sources, and looks them up in this order:
 | Source | Content |
 |---|---|
 | `local` | the folder `.ncmake/workflows/` of your app: [workflows of its own](#-workflows-of-your-own), if it has any |
-| `ncmake` | the templates of [ernolf/ncmake-workflows](https://github.com/ernolf/ncmake-workflows), see [below](#-the-workflows-ncmake-ships): the release workflow, the updater, the backport command, the branch cleanup, the install test and nineteen lint gates |
+| `ncmake` | the templates of [ernolf/ncmake-workflows](https://github.com/ernolf/ncmake-workflows), see [below](#-the-workflows-ncmake-ships): the release workflow, the updater, the backport command, the branch cleanup, the dependency updater, the GitHub change watcher, the install test and nineteen lint gates |
 | `nextcloud` | the official [nextcloud/.github workflow templates](https://github.com/nextcloud/.github/tree/master/workflow-templates): lint-php, lint-info-xml, psalm-matrix, phpunit, reuse, block-unconventional-commits and many more |
 
 Discovery is live: the manager lists the sources via the GitHub API at run time, so a workflow added upstream appears in `make workflows-list` immediately — no ncmake update involved. On a name collision the first listed source wins: a workflow of your own overrides a template of the same name, and an `ncmake` template a Nextcloud one. A source you [add yourself](#-further-sources) ranks between `local` and `ncmake`.
@@ -47,7 +47,7 @@ The Nextcloud templates are worth a special note: they are largely **self-config
 
 ## 🧰 The workflows ncmake ships
 
-The `ncmake` source carries twenty-five workflows. They live in [ernolf/ncmake-workflows](https://github.com/ernolf/ncmake-workflows), which lints them and keeps their actions current with Dependabot, so a template changes without an ncmake release. Five drive ncmake's own machinery, one installs the app on real servers, and nineteen are lint gates that the Nextcloud templates do not cover:
+The `ncmake` source carries twenty-six workflows. They live in [ernolf/ncmake-workflows](https://github.com/ernolf/ncmake-workflows), which lints them and keeps their actions current with Dependabot, so a template changes without an ncmake release. Six drive ncmake's own machinery, one installs the app on real servers, and nineteen are lint gates that the Nextcloud templates do not cover:
 
 | Workflow | What it does | Check to require |
 |---|---|---|
@@ -56,6 +56,7 @@ The `ncmake` source carries twenty-five workflows. They live in [ernolf/ncmake-w
 | `backport.yml` | opens a backport pull request against a maintenance line on a `/backport to <branch>` comment, see [[Backport]] | — |
 | `branch‑cleanup.yml` | deletes the head branch after its pull request is merged, see [[Deleting merged branches]] | — |
 | `deps‑updater.yml` | opens a pull request every day that updates the vulnerable dependencies of each `stable*` branch, see [below](#-the-workflows-ncmake-ships) | — |
+| `github‑changes.yml` | opens an issue for a change GitHub announces that concerns the workflows of the repository, see [below](#-the-workflows-ncmake-ships) | — |
 | `install‑test.yml` | installs the staged app on the server images of the lowest and the highest major it declares and uses it there, see [[Checkout audit]] | `install-test` |
 | `lint‑shell.yml` | `shellcheck` over every tracked shell script | `shellcheck` |
 | `lint‑php‑syntax.yml` | `php -l` over the tracked PHP files outside dependency trees, on a version matrix | `php-lint-summary` |
@@ -145,6 +146,13 @@ The `.mjs` extension makes the file an ES module whether or not the repository h
   - `lint-openapi` fails on `openapi-drift`. It compares the routes with the committed specification and does not generate it, so unlike the `openapi` workflow of nextcloud/.github it needs neither psalm nor openapi-extractor in the app.
 
 **`deps-updater`** covers what Dependabot leaves out on a maintenance line. Dependabot opens security updates on the default branch only, and its version updates of npm reach the direct dependencies only, so a vulnerable package deeper in the npm lock file of a `stable*` branch stays until someone updates it. Every day the workflow runs `make deps-audit FIX=1` on each `stable*` branch that carries `.github/workflows/.ncmake-workflows.json` and opens a pull request from `ncmake/deps/security-update-<branch>` when that changed a lock file. It uses the [[GitHub App]] of the workflow updater, so the commit is verified and signed and the gates, `lint-deps` among them, run on the pull request. A package whose fix a constraint excludes stays: widening the constraint is the maintainer's decision. The pull request names the package, the locked and the fixed version, never the text of an advisory; `@ncmake-updater rebase` rebuilds it on the current base, and its branch is deleted after the merge. The default branch stays with Dependabot.
+
+**`github-changes`** reads the [GitHub changelog](https://github.blog/changelog/) four times a day, so that a change GitHub announces ahead does not catch the workflows unprepared. It opens an issue labelled `github-change` for
+
+- an entry that retires something in Actions, whatever it names;
+- any other entry but a release or an improvement that names an event, an action or a runner label of the workflows the repository maintains itself: those in `.github/workflows/` the manager does not manage, those in [`.ncmake/workflows/`](#-workflows-of-your-own) and the templates next to a `<name>.properties.json`. A managed copy is watched where its template lives.
+
+Each entry gets one issue, also once that is closed. The issue links the entry and lists what it names in which file, without quoting it, and is assigned to the owner when that is a user.
 
 ## 🏠 Workflows of your own
 
