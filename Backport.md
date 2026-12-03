@@ -10,7 +10,7 @@ A fix merged into `main` usually has to reach the [maintenance lines](https://gi
 - [The backport pull request](#-the-backport-pull-request)
 - [When it cannot backport](#-when-it-cannot-backport)
 - [Reactions](#-reactions)
-- [Why the merge trigger is pull_request_target](#-why-the-merge-trigger-is-pull_request_target)
+- [Why the merge trigger is push](#-why-the-merge-trigger-is-push)
 
 ## 🧩 Installing it
 
@@ -83,8 +83,10 @@ The comment with the command shows how far it got:
 | 👎 | the backport failed, the answer says why |
 | 😕 | the command was not understood |
 
-## 🔐 Why the merge trigger is pull_request_target
+## 🔐 Why the merge trigger is push
 
-A merge starts the backport through the `closed` event of the pull request. A `pull_request` workflow runs without the repository's secrets when the pull request comes from a fork, so the app token could not be minted for an outside contribution. `pull_request_target` runs in the context of the repository instead.
+A merge starts the backport through the push of its merge commit to the default branch or a `stable*` branch.
 
-That trigger is safe here because no code of the pull request runs: the job checks out the target branch, fetches the commits of the pull request and cherry-picks them, which only applies their changes. The backport pull request then runs your CI like any other pull request.
+- **Secrets also for a fork:** a push runs with the repository's secrets also when the pull request came from a fork, so the app token can be minted for an outside contribution. A `pull_request` workflow runs without them. `pull_request_target`, which ran with them before, is [blocked by default](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2/) in public repositories since December 2026.
+- **Which pull request:** the job asks the API which merged pull request has the pushed commit as its merge commit and the pushed branch as its base. A squash, a merge and a rebase all leave that commit at the head of the branch.
+- **No backport:** for a push without such a pull request, the push of a new branch, a force push and a deleted branch.
