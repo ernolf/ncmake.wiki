@@ -332,6 +332,8 @@ What counts are the queries, the cache operations and the events of each request
 | `[!]` `query-duplicate` | a request runs the same query with the same parameters twice, from the app |
 | `[!]` `query-repeated` | a request runs the same query with 5 or more different parameters, from the app |
 | `[!]` `queries-added-since` | a request has more queries than with the previous release, with a frame of the app |
+| `[!]` `request-broken-since` | a request fails worse than with the previous release: with an error where there was none, or with a server error where there was a client error |
+| `[!]` `request-unprofiled` | the server recorded no profile for a request with the app, so nothing of it was measured |
 | `[!]` `server-not-run`, `server-stopped`, `enable-failed` | the server did not start, did not reach Redis (the error of the last check is in `redis.err`, the status and the log of the Redis container in `redis.log`), or the app does not enable |
 | `[!]` `requests-odd` | `profile_requests` is no list of `<VERB> <path>` pairs |
 | `[i]` `queries-shifted`, `queries-shifted-since` | a request has more queries, none with a frame of the app: the server runs them in another request once the app is enabled, as with a lazy load of its config, and that request shows fewer |
@@ -342,7 +344,9 @@ What counts are the queries, the cache operations and the events of each request
 | `[i]` `server-none` | no server image for a major the app declares |
 | `[ok]` | nothing of the above |
 
-The report has a table per server: the requests that are not the app's without and with it, the app's own requests, and the requests from the previous release to this one. It is written to `build/reports/profile.{txt,json}`; what each run left stays in `build/profile/<tag>/`, per phase and round the queries with their parameters and frame, and the cache operations. It exits 0 with findings. It needs podman or docker.
+A status is what curl received, also for a request the server recorded no profile for; `status-changed` and `request-broken-since` compare those. The previous release gets the requests of the staged app too and answers a route it does not have with 404, so a route the app adds is no `request-broken-since`.
+
+The report has a table per server: the requests that are not the app's without and with it, the app's own requests, the requests from the previous release to this one, and the requests without a profile per phase with their status. It is written to `build/reports/profile.{txt,json}`; what each run left stays in `build/profile/<tag>/`, per phase and round the queries with their parameters and frame, the cache operations, and the status of each request. It exits 0 with findings. It needs podman or docker.
 
 ## 🛡️ What deps-audit checks
 
