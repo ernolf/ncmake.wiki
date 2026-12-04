@@ -313,7 +313,7 @@ It runs `make php-audit` first, then starts the highest major the app declares f
 |---|---|
 | `base` | without the app; an app the server ships is disabled |
 | `previous` | with the previous release of the app |
-| `app` | with the staged app, installed over the previous release as an update would, with `occ upgrade` where the server asks for it |
+| `app` | with the staged app, installed over the previous release as an update would, with `occ upgrade` where the server asks for it; a copy with the version of the previous release, as the head of a pull request mostly has, counts as an update of it. Apache then restarts and Redis is emptied, so no request runs the code or the routes the previous release left cached |
 
 Each phase sends its requests twice to warm up, then `profile_rounds` times (default 5) to count. The requests that are not the app's: PROPFIND with `Depth: 1` on the files of the admin and on a folder of 200 files, PUT, GET and DELETE of a file, the dashboard, and the OCS capabilities and user. `status.php` is not among them: the profiler records nothing for it. With the app come its GET routes, their parameters filled from `runtime_params` as for `runtime-audit`, and the requests `profile_requests` names, sent as the admin:
 
