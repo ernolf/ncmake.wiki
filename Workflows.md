@@ -38,7 +38,7 @@ The manager knows three sources, and looks them up in this order:
 | Source | Content |
 |---|---|
 | `local` | the folder `.ncmake/workflows/` of your app: [workflows of its own](#-workflows-of-your-own), if it has any |
-| `ncmake` | the templates of [ernolf/ncmake-workflows](https://github.com/ernolf/ncmake-workflows), see [below](#-the-workflows-ncmake-ships): the release workflow, the updater, the backport command, the branch cleanup, the dependency updater, the GitHub change watcher, the install test and nineteen lint gates |
+| `ncmake` | the templates of [ernolf/ncmake-workflows](https://github.com/ernolf/ncmake-workflows), see [below](#-the-workflows-ncmake-ships): the release workflow, the updater, the backport command, the branch cleanup, the dependency updater, the GitHub change watcher, the install test, the profile of a pull request and nineteen lint gates |
 | `nextcloud` | the official [nextcloud/.github workflow templates](https://github.com/nextcloud/.github/tree/master/workflow-templates): lint-php, lint-info-xml, psalm-matrix, phpunit, reuse, block-unconventional-commits and many more |
 
 Discovery is live: the manager lists the sources via the GitHub API at run time, so a workflow added upstream appears in `make workflows-list` immediately — no ncmake update involved. On a name collision the first listed source wins: a workflow of your own overrides a template of the same name, and an `ncmake` template a Nextcloud one. A source you [add yourself](#-further-sources) ranks between `local` and `ncmake`.
@@ -47,7 +47,7 @@ The Nextcloud templates are worth a special note: they are largely **self-config
 
 ## 🧰 The workflows ncmake ships
 
-The `ncmake` source carries twenty-six workflows. They live in [ernolf/ncmake-workflows](https://github.com/ernolf/ncmake-workflows), which lints them and keeps their actions current with Dependabot, so a template changes without an ncmake release. Six drive ncmake's own machinery, one installs the app on real servers, and nineteen are lint gates that the Nextcloud templates do not cover:
+The `ncmake` source carries twenty-seven workflows. They live in [ernolf/ncmake-workflows](https://github.com/ernolf/ncmake-workflows), which lints them and keeps their actions current with Dependabot, so a template changes without an ncmake release. Six drive ncmake's own machinery, one installs the app on real servers, one measures what a pull request adds to the requests of a server, and nineteen are lint gates that the Nextcloud templates do not cover:
 
 | Workflow | What it does | Check to require |
 |---|---|---|
@@ -58,6 +58,7 @@ The `ncmake` source carries twenty-six workflows. They live in [ernolf/ncmake-wo
 | `deps‑updater.yml` | opens a pull request every day that updates the vulnerable dependencies of each `stable*` branch, see [below](#-the-workflows-ncmake-ships) | — |
 | `github‑changes.yml` | opens an issue for a change GitHub announces that concerns the workflows of the repository, see [below](#-the-workflows-ncmake-ships) | — |
 | `install‑test.yml` | installs the staged app on the server images of the lowest and the highest major it declares and uses it there, see [[Checkout audit]] | `install-test` |
+| `profile.yml` | fails on a request to which the head of a pull request adds database queries against its base, and comments the list on the pull request, see [below](#-the-workflows-ncmake-ships) | `profile` |
 | `lint‑shell.yml` | `shellcheck` over every tracked shell script | `shellcheck` |
 | `lint‑php‑syntax.yml` | `php -l` over the tracked PHP files outside dependency trees, on a version matrix | `php-lint-summary` |
 | `lint‑vue‑imports.yml` | refuses an import of the `@nextcloud/vue` package root instead of a per-component entry point | `@nextcloud/vue root imports` |
@@ -155,6 +156,8 @@ The `.mjs` extension makes the file an ES module whether or not the repository h
 When the title of an entry names an event with a `_` in its name, such as `pull_request_target`, or an action `owner/repo` that the entry also has in code or links, only that subject decides, for an entry that retires something in Actions too. The issue opens when a workflow uses the subject and lists it alone; when none does, there is no issue and the log of the run says so. A plain event such as `push` is also an English word and does not count in a title.
 
 Each entry gets one issue, also once that is closed. The issue links the entry and lists what it names in which file, without quoting it, and is assigned to the owner when that is a user.
+
+**`profile`** asks of a pull request what [`make profile`](Checkout-audit#-what-profile-measures) asks of a release. It builds the base the pull request is merged into and the head with `make build`, packs the base with `make dist` and runs `make profile` with the base as `PREVIOUS`, so the same requests reach the server image of the highest declared major without the app, with the base and with the head, the GET routes of the app and `profile_requests` among them. A request that runs more database queries with the head than with the base, with a frame of the app in the backtrace of an added one, fails the job, and the job summary lists each with the added SQL and that frame. Only the counts are compared, never the times, so a slow runner fails nothing. A head the server could not measure fails the job as well. A base without `appinfo/info.xml`, one that does not build and one that does not enable on that server leave the comparison out with a note; the other findings of `make profile` stay in the report and fail nothing. The list also goes into a comment on the pull request: a run whose head adds queries makes it, and each later run updates it, also once the head adds none any more. A job of its own writes it, the only one that holds `issues: write` and `pull-requests: write`, and it runs nothing of the app; a pull request from a fork, whose token cannot write, gets the job summary only.
 
 **When the network fails.** Every call of the jobs to GitHub with gh, git or curl runs through the retry script of ncmake, on the terms [[Getting started]] describes; a job that makes one fetches the script first. That fetch, and the fetch of the ncmake bootstrap, come before the script and use curl's own retry on the same terms: 30 tries, 10 seconds apart, whatever failed, a missing file too. Where a missing branch, file or label is an answer, the job asks with curl, whose HTTP 404 the script takes as that answer; a failed gh call may be a lost connection as well. In `lint-php-syntax` only an HTTP 404 counts as a missing page; any other failure ends the job after the tries. The issue of `github-changes` is created once per run, since a second try could open it twice; the next run tries again. A comment or a reaction of `backport` and of the updaters is tried again, so one whose answer was lost may show twice.
 
