@@ -64,6 +64,8 @@ flowchart TD
 
 The first `make` after a fresh `git clone` needs network once (to fill the cache); after that everything works offline.
 
+**When the network fails.** Every download and every call to GitHub on the host runs through one script, `lib/retry.sh` of the ncmake repository, cached as `retry.sh-<ref>` next to the Makefile. It tries a call up to `RETRY_MAX` times (default 30), `RETRY_PAUSE` seconds apart (default 10), and names every failed try. A lost or refused connection, a timeout and HTTP 408, 429 and 5xx are tried again; a final answer such as HTTP 404 ends the call at once. A fetch ncmake can do without, such as the refresh of a cached copy, gives up at once when the host is offline. git and gh do not tell a lost connection from a final answer, so every failure of theirs is tried again. Before a pull request or a gist is created again, ncmake checks whether the last try went through; the App Store calls that register the app and publish or delete a release run once.
+
 ## 📝 The Installation section for your app's README
 
 Every ncmake app's install instructions should read the same and stay short: one line for the App Store, one that points at the shared install guide. Do not repeat tarball or `make` steps in the app README — they live in the guide, in one place, so a change is made once.
