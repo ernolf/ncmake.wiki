@@ -94,6 +94,8 @@ The release workflow ([[Workflows]]) reads the id out of the tag message and the
 - otherwise it fetches the gist into `appinfo/signature.json` and runs `make integrity-check` **before** `make dist`, so nothing is packed that did not verify
 - it also prints the **age of the tag** into the job summary
 
+The runner takes the file from the raw URL of the gist under the owner of the repository. That URL is served outside the GitHub API, whose limit of 60 anonymous requests an hour the hosted runners share. A gist belongs to the account `gh` is logged in as where `make tag` runs; when that is not the owner of the repository, as for an organisation's repository, the raw URL answers 404 and the runner finds the gist through the gists API.
+
 `integrity-check` recomputes the hashes over the staged tree, holds them against the file, and verifies the signature against the pinned certificate:
 
 | Reported as | Means |
