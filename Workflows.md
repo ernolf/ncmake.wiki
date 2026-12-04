@@ -156,6 +156,8 @@ When the title of an entry names an event with a `_` in its name, such as `pull_
 
 Each entry gets one issue, also once that is closed. The issue links the entry and lists what it names in which file, without quoting it, and is assigned to the owner when that is a user.
 
+**When the network fails.** Every call of the jobs to GitHub with gh, git or curl runs through the retry script of ncmake, on the terms [[Getting started]] describes; a job that makes one fetches the script first. That fetch, and the fetch of the ncmake bootstrap, come before the script and use curl's own retry on the same terms: 30 tries, 10 seconds apart, whatever failed, a missing file too. Where a missing branch, file or label is an answer, the job asks with curl, whose HTTP 404 the script takes as that answer; a failed gh call may be a lost connection as well. In `lint-php-syntax` only an HTTP 404 counts as a missing page; any other failure ends the job after the tries. The issue of `github-changes` is created once per run, since a second try could open it twice; the next run tries again. A comment or a reaction of `backport` and of the updaters is tried again, so one whose answer was lost may show twice.
+
 ## 🏠 Workflows of your own
 
 A workflow that only your app needs lives in the folder `.ncmake/workflows/` of the app, as `<name>.yml`, optionally with `<name>.properties.json` next to it for the description in `make workflows-list`:
