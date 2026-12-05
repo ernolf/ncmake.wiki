@@ -274,6 +274,8 @@ runtime_params = id=1 token=abc
 
 A route with a parameter left over is not requested.
 
+`occ router:match` names the route the server matches each request to, from Nextcloud 31 on. A request can miss its route: another route comes first for the path, or a value of the path breaks a requirement of the route and nothing matches, and then the router answers 404 with the error page of core, or 405 for a verb the path does not take. No code of the app runs then, so no finding of the route counts its status.
+
 | Finding | When |
 |---|---|
 | `[!]` `enable-failed` | `occ app:enable` fails |
@@ -296,12 +298,14 @@ A route with a parameter left over is not requested.
 | `[i]` `log-dirty-reads-server` | "dirty table reads" of a query the server builds, in its files cache for one, while the app only calls its API |
 | `[i]` `log-deprecations` | a PHP deprecation |
 | `[i]` `routes-skipped` | routes not requested for want of a parameter value |
+| `[i]` `route-unreached` | a request reaches another route or none, with the route it reaches; not for a route `route-not-registered` reports |
+| `[i]` `routes-not-listed`, `routes-not-matched` | `occ router:list` and `occ router:match` give no answer, as before Nextcloud 31, or only `occ router:match` does not |
 | `[i]` `capability-not-listed` | the app registers a capability, and no new key appears |
 | `[ok]` | nothing of the above |
 
 A log entry counts when its `app` field is the app, or a file or a class of its trace is. The finding names the step that logged it and the frame in the app. `route-open` carries `"security": true` in the JSON, like the findings of `php-audit`.
 
-The report has a table per server: each route with its status without credentials and as the user or the admin. The JSON holds per server, under `"runs"`, each route it requested with verb, path, the controller it calls (`"target"`), the user, whether it is a public page, both statuses, whether the server registers it and its log entries, and every step with its result and log entries; `"skipped"` holds the routes not requested, each with verb, path, `"target"`, `"public"` and the parameters `"missing"` a value. It is written to `build/reports/runtime-audit.{txt,json}`; what each run left stays in `build/runtime-audit/<tag>/`. It exits 0 with findings. It needs podman or docker.
+The report has a table per server: each route with its status without credentials and as the user or the admin, and in `reached` whether the request reached it: `yes`, the route it reached instead, `no route`, or `-` where `occ router:match` gave no answer. The JSON holds per server, under `"runs"`, each route it requested with verb, path, the controller it calls (`"target"`), the user, whether it is a public page, both statuses, whether the server registers it, the route the server matched the request to (`"matched"`, `null` for none), whether that is the route (`"reached"`, `null` without an answer) and its log entries, and every step with its result and log entries; `"skipped"` holds the routes not requested, each with verb, path, `"target"`, `"public"` and the parameters `"missing"` a value. It is written to `build/reports/runtime-audit.{txt,json}`; what each run left stays in `build/runtime-audit/<tag>/`. It exits 0 with findings. It needs podman or docker.
 
 ## ⏱️ What profile measures
 
@@ -340,13 +344,14 @@ What counts are the queries, the cache operations and the events of each request
 | `[i]` `cache-added` | the app adds cache operations to a request that is not its own |
 | `[i]` `previous-none`, `previous-not-enabled` | no previous release, or it does not enable on this server |
 | `[i]` `routes-skipped`, `routes-not-get` | routes not measured: a parameter without a value, or no GET |
+| `[i]` `route-unreached` | `occ router:match` finds another route for a request of the app than the one it was sent for, or none: its figures are those of that route, or of the 404 or 405 of the server |
 | `[i]` `profile-unstable` | a request reached its lowest query count in one round only |
 | `[i]` `server-none` | no server image for a major the app declares |
 | `[ok]` | nothing of the above |
 
 A status is what curl received, also for a request the server recorded no profile for; `status-changed` and `request-broken-since` compare those. The previous release gets the requests of the staged app too and answers a route it does not have with 404, so a route the app adds is no `request-broken-since`. That 404 runs the error page of core, whose queries are not those of the route. Each phase asks `occ router:match` which route each request reaches; a request with a route in only one of the two releases stays out of the comparison of queries with the previous release and out of its table.
 
-The report has a table per server: the requests that are not the app's without and with it, the app's own requests, the requests from the previous release to this one, and the requests without a profile per phase with their status. It is written to `build/reports/profile.{txt,json}`; what each run left stays in `build/profile/<tag>/`, per phase and round the queries with their parameters and frame, the cache operations, and the status of each request, and per phase the route of each request. It exits 0 with findings. It needs podman or docker.
+The report has a table per server: the requests that are not the app's without and with it, the app's own requests with `reached` (`yes`, the route reached instead or for a request of `profile_requests`, `no route`, or `-` without an answer), the requests from the previous release to this one, and the requests without a profile per phase with their status. It is written to `build/reports/profile.{txt,json}`; what each run left stays in `build/profile/<tag>/`, per phase and round the queries with their parameters and frame, the cache operations, and the status of each request, and per phase the route of each request. It exits 0 with findings. It needs podman or docker.
 
 ## 🛡️ What deps-audit checks
 
