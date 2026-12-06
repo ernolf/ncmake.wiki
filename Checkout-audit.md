@@ -407,6 +407,12 @@ Every vulnerability finding carries `"security": true` in the JSON, with the sev
 
 `FIX=1` does not go together with `NO_ADVISORIES=1`. The `deps-updater` workflow of [ncmake-workflows](https://github.com/ernolf/ncmake-workflows) runs it every day on the default branch and the `stable*` branches and opens a pull request with the result, see [[Workflows]].
 
+`COMMIT=1` runs from `main` or a `stable*` branch, puts the rounds on the branch `ncmake/deps/audit-fix` and commits the manifests and lock files they changed, one bullet per line of the three files above; an uncommitted change in one of those files stops it before the branch. `PR=1` also pushes and opens the pull request:
+
+```sh
+make deps-audit FIX=1 PR=1
+```
+
 ## ⚖️ The licences of the dependencies
 
 A bundle is a combined work. A copyleft package in it puts its conditions on the whole app, and a package without a licence cannot be distributed at all. `make reuse` covers the app's own files; `deps-audit` covers what the app takes from others: the same shipped packages, held against the licence `appinfo/info.xml` declares.
