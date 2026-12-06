@@ -29,8 +29,9 @@ The lint workflows of [ncmake-workflows](https://github.com/ernolf/ncmake-workfl
 | `make lint-web` | ESLint, Stylelint and html-validate | the plain JavaScript, CSS and HTML of a repository without a `package.json` or `js/package.json` |
 | `make lint-yaml` | yamllint | every tracked YAML file |
 | `make lint` | all of the above | every target of the module, one after the other |
+| `make lint-applicable` | none | which of the targets would find a tracked file to check, one per line |
 
-Every target reads the checkout, writes nothing into it and needs no token. Each is named after the workflow of ncmake-workflows it mirrors, see [[Workflows]].
+Every target reads the checkout, writes nothing into it and needs no token. Each is named after the workflow of ncmake-workflows it mirrors, and `make workflows-update` installs the workflow of every target that would find a file to check where the repository lacks it, see [[Workflows]].
 
 ## 📂 Which files they read
 
@@ -116,6 +117,7 @@ With `RUNTIME=bare` the tools run on the host directly. An npm package whose `en
 | Option | Targets | What it does |
 |---|---|---|
 | `ARGS=--details` | every `lint-*` | lists the files that were checked |
+| `ARGS=--files` | every `lint-*` | lists the files the target would check, and runs no tool |
 | `ARGS=--json` | every `lint-*` | the full result as JSON, nothing else |
 | `JSON=<file>` | every `lint-*` | the report as usual, and the JSON in `<file>` from the same run |
 | `PHP_VERSIONS="<versions>"` | `lint-php-syntax` | the PHP versions to check, instead of `.php-version` or the default |

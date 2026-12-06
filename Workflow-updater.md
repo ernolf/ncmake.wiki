@@ -19,10 +19,10 @@ The [[workflow manager|Workflows]] lets you install and update your CI workflows
 `workflow-updater.yml` is a workflow ncmake ships itself (source `ncmake`, like `release.yml`). Once installed and scheduled it:
 
 1. fetches the ncmake modules (`make dev-init`),
-2. refreshes the managed workflows from their upstream templates (`make workflows-update`),
+2. refreshes the managed workflows from their upstream templates and, off the `stable*` branches, adds the lint workflows that would find a file to check (`make workflows-update`),
 3. opens a pull request if anything changed.
 
-It only ever touches workflows that are **managed** (listed in `.ncmake-workflows.json`) and **not locally modified**. Anything you edited by hand is left alone, exactly as with a manual `make workflows-update`.
+Besides the lint workflows it adds, it only ever touches workflows that are **managed** (listed in `.ncmake-workflows.json`) and **not locally modified**. Anything you edited by hand is left alone, exactly as with a manual `make workflows-update`.
 
 ## 🧩 Installing it
 
@@ -55,7 +55,7 @@ A first job picks the branches: the default branch and every `stable*` branch th
 
 ## 🚀 The pull request it opens
 
-If `make workflows-update` changed anything, the updater opens a pull request titled **`ci: update managed CI workflows from upstream`** on the branch `ncmake/ci/workflow-update`, containing only the refreshed files under `.github/workflows/` (plus the updated lock). Review the diff and merge it like the original adoption.
+If `make workflows-update` changed anything, the updater opens a pull request titled **`ci: update managed CI workflows from upstream`** on the branch `ncmake/ci/workflow-update`, containing only the refreshed and added files under `.github/workflows/` (plus the updated lock). Review the diff and merge it like the original adoption.
 
 **Maintenance lines.** On a `stable*` branch the pull request goes against the line, from `ncmake/ci/workflow-update-stableX.Y`. A line keeps the set of workflows of the tag it started from: the updater refreshes those, and a workflow `main` gained later comes over with `make workflows-install W=<name> PR=1` on the line, see [[Releasing]]. A line whose branch is deleted, as `make stable-branch RETIRE=1` offers, drops out by itself.
 

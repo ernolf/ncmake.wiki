@@ -235,7 +235,7 @@ fetches the named workflows (the `.yml` suffix is optional), substitutes [placeh
 make workflows-update
 ```
 
-brings every managed workflow to the current upstream state in one go: outdated and missing files are reinstalled, locally modified ones are skipped with a note, current ones are left alone. After installing or updating, review the diff and commit:
+brings every managed workflow to the current upstream state in one go: outdated and missing files are reinstalled, locally modified ones are skipped with a note, current ones are left alone. Off the `stable*` branches it also installs the lint workflows the repository lacks whose make target would find a tracked file to check, as `make lint-applicable` prints them: a repository that gains shell scripts gains `lint-shell`. A file of that name that ncmake does not manage stays. After installing or updating, review the diff and commit:
 
 ```sh
 git add .github/workflows/
