@@ -3,7 +3,7 @@
 The ncmake workflow runs on short-lived branches: one branch per fix or feature, a pull request, a merge, back to `main`. That cycle repeats a handful of git commands over and over. This page collects shortcuts for them. None of it is part of ncmake; it is plain git configuration that makes the daily round trip shorter and catches the slips that are easy to make in it.
 
 > [!TIP]
-> **TL;DR** — `git config --global alias.<name> '<command>'` defines a shortcut. [`git swc`](#-creating-a-branch-safely) creates a branch and switches to it, but asks before it starts anywhere but `main`, the guarded [`git puh`](#-pushing-the-current-branch-safely) pushes the current branch for the first time, [`git merged`](#-cleaning-up-after-the-merge) brings you back to an up-to-date `main` and deletes the branch you were on, and [`git gone`](#-removing-branches-that-are-gone-on-github) deletes every local branch that is gone on GitHub.
+> **TL;DR** — `git config --global alias.<name> '<command>'` defines a shortcut. [`git swc`](#-creating-a-branch-safely) creates a branch and switches to it, but asks before it starts anywhere but `main`, the guarded [`git puh`](#-pushing-the-current-branch-safely) pushes the current branch for the first time, [`git merged`](#-cleaning-up-after-the-merge) brings you back to an up-to-date `main` and deletes the branch you were on, [`git gone`](#-removing-branches-that-are-gone-on-github) deletes every local branch that is gone on GitHub, and [`git pullall`](#-bringing-every-branch-up-to-date) fast-forwards every local branch that is behind its upstream, without switching.
 
 - [Helpful aliases](#-helpful-aliases)
   - [Defining and listing aliases](#-defining-and-listing-aliases)
@@ -12,6 +12,7 @@ The ncmake workflow runs on short-lived branches: one branch per fix or feature,
   - [Pushing the current branch safely](#-pushing-the-current-branch-safely)
   - [Cleaning up after the merge](#-cleaning-up-after-the-merge)
   - [Removing branches that are gone on GitHub](#-removing-branches-that-are-gone-on-github)
+  - [Bringing every branch up to date](#-bringing-every-branch-up-to-date)
 - [Settings worth having](#-settings-worth-having)
 
 ## 🔤 Helpful aliases
@@ -215,6 +216,40 @@ git config --global alias.gone '!f() { git fetch --prune || return 1; cur=$(git 
 
 The same caution as for `git merged` applies: it deletes with `-D`, so run it when the pull requests of those branches are merged or closed.
 
+### 🔄 Bringing every branch up to date
+
+**Instead of** switching to every branch you keep locally, `main` and the maintenance branches for example, and pulling each:
+
+```sh
+git switch stable1.1 && git pull
+git switch stable1.2 && git pull
+git switch main && git pull
+```
+
+(each switch rewrites the files that differ between the branches, and a local change stops it)
+
+**just type:**
+
+```sh
+git pullall
+```
+
+Every local branch that is behind its upstream is fast-forwarded, without a switch, and listed with the files that changed, as `git pull` lists them.
+
+**Set it up:**
+
+```sh
+git config --global alias.pullall '!f() { [ $# -eq 0 ] || { echo "usage: git pullall" >&2; return 2; }; git fetch --all --prune || return 1; cur=$(git symbolic-ref -q HEAD); git for-each-ref --format="%(if)%(upstream)%(then)%(refname) %(upstream) %(refname:short) %(upstream:short) %(worktreepath)%(end)" refs/heads | while read -r ref up b ub wt; do [ -n "$ref" ] || continue; old=$(git rev-parse "$ref"); new=$(git rev-parse -q --verify "$up^{commit}") || { echo "skipping $b, its upstream $ub is gone: git gone" >&2; continue; }; git merge-base --is-ancestor "$new" "$old" && continue; git merge-base --is-ancestor "$old" "$new" || { echo "skipping $b, it has commits $ub lacks" >&2; continue; }; if [ "$ref" = "$cur" ]; then git merge -q --ff-only "$up" </dev/null || { echo "skipping $b, git merge stopped, see above" >&2; continue; }; elif [ -n "$wt" ]; then echo "skipping $b, it is checked out in $wt" >&2; continue; else git update-ref -m "pullall: fast-forward" "$ref" "$new" "$old" || continue; fi; echo "$b: $(git rev-parse --short "$old")..$(git rev-parse --short "$new")"; git --no-pager diff --stat "$old" "$new"; done; return 0; }; f'
+```
+
+**How it works.** One `git fetch --all --prune` fetches from every remote, the only access to the network. Then the alias goes through the local branches that have an upstream:
+
+- A branch that is behind its upstream and has no commits of its own is fast-forwarded and shown with its old and new commit and `git diff --stat`. The branch you are on moves with `git merge --ff-only`, which updates the working tree as well. Every other branch moves with `git update-ref`, which leaves the working tree alone and moves the branch only if it still points where the alias read it.
+- A branch that is up to date or ahead of its upstream, and a branch without an upstream, is passed over without a line.
+- A branch is skipped with a line that names the reason when it has commits its upstream lacks (that takes a merge or a rebase, which the alias never does), when its upstream is gone on GitHub (`git gone` deletes it), when it is checked out in another worktree (run `git pullall` there), or when a local change stands in the way of the branch you are on (git names the files). The other branches move all the same.
+
+It takes no arguments, and called with one it prints its usage and exits with status 2. Otherwise it fails only when the fetch fails, with exit status 1; a skipped branch is no failure. After a network timeout `git pullall` is simply run again, and the branches it already moved are passed over as up to date. A wrapper that repeats a command until it succeeds therefore repeats a failed fetch and nothing else.
+
 ## ⚙️ Settings worth having
 
 Not every improvement needs an alias. A few settings change how the plain commands behave:
@@ -231,6 +266,6 @@ git config --global push.autoSetupRemote true
 | `pull.ff only` | `git pull` only fast-forwards. If the local branch has commits of its own, it stops instead of creating a merge commit |
 | `push.autoSetupRemote true` | the first `git push` of a new branch sets its upstream on its own, without `‑u`. It needs git 2.37 or newer; older versions ignore the setting silently |
 
-`git merged` and `git gone` pass `--prune` and `--ff-only` themselves, so they behave the same with or without these settings.
+`git merged`, `git gone` and `git pullall` pass `--prune` and `--ff-only` themselves, so they behave the same with or without these settings.
 
 One more thing needs no configuration at all: `git switch -` returns to the branch you were on before, just like `cd -` does for directories.
