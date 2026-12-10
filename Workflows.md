@@ -75,7 +75,7 @@ The `ncmake` source carries twenty-eight workflows. They live in [ernolf/ncmake-
 | `lint‑secrets.yml` | fails on a key or a token in the commits of the push or the pull request | `lint-secrets` |
 | `lint‑migrations.yml` | fails on a migration the server stops the install or the update on | `lint-migrations` |
 | `lint‑ocp.yml` | fails on a call of the public API that a declared Nextcloud major does not have | `lint-ocp` |
-| `lint‑routes.yml` | fails on a route to a missing controller method, a route declared twice and a URL of the frontend no route matches | `lint-routes` |
+| `lint‑routes.yml` | fails on a route to a missing controller method, a route declared twice, a route an earlier route takes every request of and a URL of the frontend no route matches | `lint-routes` |
 | `lint‑autoloader.yml` | fails on a class the server cannot load the way the app ships it, and on a package the server ships itself | `lint-autoloader` |
 | `lint‑info‑xml‑classes.yml` | fails on a class `info.xml` or `registerSetupCheck()` names that is missing or of the wrong kind | `lint-info-xml-classes` |
 | `lint‑openapi.yml` | fails where the committed `openapi*.json` and the OCS routes differ | `lint-openapi` |
@@ -142,7 +142,7 @@ The `.mjs` extension makes the file an ES module whether or not the repository h
 - The others run `make php-audit`, each with every place in the job summary:
   - `lint-migrations` fails on the `[!]` findings of the `migration-*` rules.
   - `lint-ocp` fails on `ocp-missing` and `ocp-since-above-min`.
-  - `lint-routes` fails on `route-target-missing`, `route-duplicate` and `frontend-url-without-route`, and on `route-unreferenced` once the repository variable `LINT_ROUTES_UNREFERENCED` is `true` (`gh variable set LINT_ROUTES_UNREFERENCED -b true`). It is off by default, because a client outside the app calls routes the analyser cannot see.
+  - `lint-routes` fails on `route-target-missing`, `route-duplicate`, `route-shadowed` and `frontend-url-without-route`, and on `route-unreferenced` once the repository variable `LINT_ROUTES_UNREFERENCED` is `true` (`gh variable set LINT_ROUTES_UNREFERENCED -b true`). It is off by default, because a client outside the app calls routes the analyser cannot see. A GET route with `NoCSRFRequired`, which a link or a bookmark opens, is `link-unreferenced` instead and never fails it.
   - `lint-autoloader` fails on the `[!]` findings of `autoloader-*`, on `namespace-mismatch`, `psr-0` and `vendor-shadows-server`.
   - `lint-info-xml-classes` fails on `info-xml-class-missing`, `info-xml-class-wrong-type`, `setup-check-wrong-type` and `repair-expensive-step`.
   - `lint-openapi` fails on `openapi-drift`. It compares the routes with the committed specification and does not generate it, so unlike the `openapi` workflow of nextcloud/.github it needs neither psalm nor openapi-extractor in the app.
