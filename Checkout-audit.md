@@ -482,7 +482,7 @@ Then the findings:
 | `[!]` `implements-consumable` | a class implements or extends what the public API marks `#[Consumable]` |
 | `[!]` `ocp-missing` | a class, method or constant of the public API, or a method of it the app overrides, that a declared major no longer has. The place names the last major that has it and the replacement the deprecation names |
 | `[!]` `ocp-since-above-min` | a class, method or constant of the public API the oldest declared majors do not have yet |
-| `[!]` `ocp-removed-soon` | a deprecated class, method or constant of the public API that Nextcloud master no longer has |
+| `[i]` `ocp-removed-soon` | a deprecated class, method or constant of the public API that Nextcloud master no longer has. Nothing fails before the app declares a major without it, and `ocp-missing` reports it then |
 | `[i]` `ocp-deprecated` | a deprecated class, method or constant of the public API, with the major that deprecates it and the replacement it names |
 | `[!]` `legacy-hook` | a listener on a legacy hook of the server: `OCP\Util::connectHook()`, `OC_Hook::connect()` or `listen()` on a hook scope. `[!]` where a declared major has removed the hook or the oldest one deprecates `connectHook()`, else `[i]`. Each place names the event that replaces the hook. Which hooks were removed and by which event is data, `data/nextcloud-hooks.json`, read from the upgrade notes of the developer manual. `ocp-deprecated` leaves these calls to this finding |
 | `[!]` `info-xml-class-missing`, `info-xml-class-wrong-type` | a class `info.xml` names is not in the app, or is not what the server expects in that place |
@@ -499,8 +499,10 @@ Then the findings:
 | `[!]` `http-client-direct` | an outgoing HTTP request past `OCP\Http\Client\IClientService`: curl, Guzzle or a stream to a URL |
 | `[!]` `route-target-missing` | a route names a controller class or a method that is not there, or a method that is not public |
 | `[!]` `route-duplicate` | one verb and path, or one route name, declared twice, each with the line of its entry. Routes that their `requirements` tell apart are two routes |
+| `[!]` `route-shadowed` | a route that no request reaches: an earlier route of the same verb takes every URL of it. The server takes the first route that matches, the route attributes before `appinfo/routes.php`, there `routes` in the order of the file, then `resources`. Each place names the routes that take its URLs. It is reported only where both routes are read in full, their order is fixed and every placeholder is a whole segment |
 | `[!]` `route-unreferenced` | a route outside OCS that nothing in the app calls. A text the frontend joins to a value before it, `${base}/recipes`, counts as the end of a path; a name built as `Application::APP_ID . '.page.index'` counts, and one a helper builds as `'<id>.api.' . $name` counts with each text the PHP source passes it |
 | `[i]` `cors-unreferenced` | the same for a route whose method has `CORS` or that answers OPTIONS, which is there for clients outside the app |
+| `[i]` `link-unreferenced` | the same for a GET route with `NoCSRFRequired`, which a link or a bookmark opens: a share link, a feed, the redirect of an old URL |
 | `[i]` `ocs-unreferenced` | the same for an OCS route, which is there for clients outside the app |
 | `[!]` `frontend-url-without-route` | the frontend or a template builds a URL below `/apps/<id>/` that no route matches |
 | `[!]` `template-inline-script` | a `<script>` with content and neither a source nor the nonce of the response, or an event handler attribute such as `onclick=`, in `templates/`. The Content Security Policy of the server does not run it |
