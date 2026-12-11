@@ -22,7 +22,7 @@ The lint workflows of [ncmake-workflows](https://github.com/ernolf/ncmake-workfl
 | `make lint-actions-security` | zizmor | what makes a workflow or action definition attackable |
 | `make lint-containerfiles` | hadolint, with shellcheck over every `RUN` | every tracked Containerfile and Dockerfile |
 | `make lint-markdown` | markdownlint-cli2 | every tracked Markdown file |
-| `make lint-php-syntax` | `php -l`, once per PHP version | the tracked PHP files outside `vendor/`, `node_modules/` and a path with `{{` |
+| `make lint-php-syntax` | `php -l`, once per PHP version | the tracked PHP files outside `vendor/`, `node_modules/`, `stubs/` and a path with `{{` |
 | `make lint-shell` | shellcheck and the rule [`unset-local`](#-unset-local) | every tracked shell script |
 | `make lint-version` | the analyser itself | the version of `package.json`, `composer.json` and `package-lock.json` against `appinfo/info.xml` |
 | `make lint-vue-imports` | the analyser itself | imports of the `@nextcloud/vue` root in the tracked source files |
