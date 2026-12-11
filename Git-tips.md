@@ -3,13 +3,14 @@
 The ncmake workflow runs on short-lived branches: one branch per fix or feature, a pull request, a merge, back to `main`. That cycle repeats a handful of git commands over and over. This page collects shortcuts for them. None of it is part of ncmake; it is plain git configuration that makes the daily round trip shorter and catches the slips that are easy to make in it.
 
 > [!TIP]
-> **TL;DR** — `git config --global alias.<name> '<command>'` defines a shortcut. [`git swc`](#-creating-a-branch-safely) creates a branch and switches to it, but asks before it starts anywhere but `main`, the guarded [`git puh`](#-pushing-the-current-branch-safely) pushes the current branch for the first time, [`git merged`](#-cleaning-up-after-the-merge) brings you back to an up-to-date `main` and deletes the branch you were on, [`git gone`](#-removing-branches-that-are-gone-on-github) deletes every local branch that is gone on GitHub, and [`git pullall`](#-bringing-every-branch-up-to-date) fast-forwards every local branch that is behind its upstream, without switching.
+> **TL;DR** — `git config --global alias.<name> '<command>'` defines a shortcut. [`git swc`](#-creating-a-branch-safely) creates a branch and switches to it, but asks before it starts anywhere but `main`, the guarded [`git puh`](#-pushing-the-current-branch-safely) pushes the current branch for the first time, [`git resync`](#-updating-an-out-of-date-pull-request) rebases the branch of a pull request onto the newest `main` and pushes it, [`git merged`](#-cleaning-up-after-the-merge) brings you back to an up-to-date `main` and deletes the branch you were on, [`git gone`](#-removing-branches-that-are-gone-on-github) deletes every local branch that is gone on GitHub, and [`git pullall`](#-bringing-every-branch-up-to-date) fast-forwards every local branch that is behind its upstream, without switching.
 
 - [Helpful aliases](#-helpful-aliases)
   - [Defining and listing aliases](#-defining-and-listing-aliases)
   - [Short forms](#-short-forms)
   - [Creating a branch safely](#-creating-a-branch-safely)
   - [Pushing the current branch safely](#-pushing-the-current-branch-safely)
+  - [Updating an out-of-date pull request](#-updating-an-out-of-date-pull-request)
   - [Cleaning up after the merge](#-cleaning-up-after-the-merge)
   - [Removing branches that are gone on GitHub](#-removing-branches-that-are-gone-on-github)
   - [Bringing every branch up to date](#-bringing-every-branch-up-to-date)
@@ -134,6 +135,53 @@ git config --global alias.puh '!f() { b=$(git symbolic-ref --short -q HEAD) || {
 The answer is a single key, no Enter: `y` or `Y` pushes, `n` or `N` cancels, and every other key, a stray Enter included, is ignored until one of the four comes. The alias reads the key with `stty` and `dd` rather than `read -n 1`, because git runs an alias with `/bin/sh`, which is dash on Debian and Ubuntu, and `read -n` is bash only. The terminal settings are restored on every way out, Ctrl-C included.
 
 The push is its only step that changes anything, so after a failed push, a network timeout for example, `git puh` is simply run again.
+
+### 🔁 Updating an out-of-date pull request
+
+**Instead of** the three steps that bring the branch of a pull request up to date with `main`, as a repository may require before the merge:
+
+```sh
+git fetch origin
+git rebase origin/main
+git push --force-with-lease
+```
+
+**just type**, on the branch of the pull request:
+
+```sh
+git resync
+```
+
+The branch is rebased onto the newest `main` of origin and pushed. GitHub's **Update with rebase** button does the same on the server, but the commits it writes there carry no signature. `git resync` rebases on your machine, where `commit.gpgsign` signs them.
+
+**Set it up:**
+
+```sh
+git config --global alias.resync '!f() { case "$#:${1-}" in 0:) base=main;; 2:to) base=$2;; *) base=;; esac; [ -n "$base" ] || { echo "usage: git resync [to <base>]" >&2; return 2; }; b=$(git symbolic-ref --short -q HEAD) || { echo "detached HEAD, no branch; a rebase that stopped ends with git rebase --continue or --abort" >&2; return 1; }; case "$b" in main|master|stable[0-9]*|"$base") echo "on $b, switch to the branch of the pull request" >&2; return 1;; esac; old=$(git rev-parse -q --verify "refs/remotes/origin/$b") || { echo "no origin/$b, push the branch first: git puh" >&2; return 1; }; r=; command -v retry >/dev/null 2>&1 && r=retry; refs=$($r git ls-remote origin "refs/heads/$base" "refs/heads/$b") || return 1; has=; cur=; set -- $refs; while [ $# -ge 2 ]; do case "$2" in "refs/heads/$base") has=1;; "refs/heads/$b") cur=$1;; esac; shift 2; done; [ -n "$has" ] || { echo "origin has no branch $base" >&2; return 1; }; [ -n "$cur" ] || { echo "origin no longer has $b, it was merged or deleted there: git merged cleans up" >&2; return 1; }; [ "$cur" = "$old" ] || { echo "$b on origin changed since your last fetch: git fetch origin and look at origin/$b; a git resync after that replaces it" >&2; return 1; }; $r git fetch origin "+refs/heads/$base:refs/remotes/origin/$base" || return 1; git rebase "refs/remotes/origin/$base" || { echo "git rebase stopped, nothing was pushed; once the rebase is done or aborted, run git resync again" >&2; return 1; }; $r git push --force-with-lease origin "$b"; }; f'
+```
+
+**Another base.** The branch of a pull request against a maintenance branch, `stable1.2` for example, is rebased onto that branch with `to <base>`:
+
+```sh
+git resync to stable1.2
+```
+
+> [!WARNING]
+> Without `to`, `git resync` always rebases onto `main`; it does not ask GitHub which base the pull request has. On a branch made from `stable1.2` it moves the branch onto `main`, and the pull request against `stable1.2` then shows every commit of `main` as well.
+
+**How it works.** `git resync`
+
+1. stops when no branch is checked out (detached HEAD). A rebase that stopped leaves the HEAD detached until `git rebase --continue` or `--abort` ends it, so a `git resync` in the middle of one is refused,
+2. stops on `main`, `master`, a `stable*` branch and on the base itself, where a rebase and a forced push are never meant,
+3. stops when the branch was never pushed, as there is no pull request for it yet; `git puh` pushes it first,
+4. reads the base and the branch on origin with one `git ls-remote`, the first access to the network. It stops when origin has no such base, after a typo for example; when origin no longer has the branch, because it was merged or deleted there (`git merged` cleans up); and when the branch on origin is not where your last fetch saw it, after a push from another machine or GitHub's **Update with rebase**. Nothing has changed yet at that point: `git fetch origin` brings in what is new, `git log origin/my-branch` shows it, and a `git resync` after that replaces it,
+5. fetches the base alone into `origin/main`, or `origin/<base>`, with an explicit refspec. That works where the fetch refspec of origin is narrowed to some branches, and it leaves `origin/my-branch` where it was, which the push relies on,
+6. replays the commits of the branch onto the base with `git rebase`. If the rebase stops, on a conflict or on uncommitted changes, nothing is pushed: once `git rebase --continue` or `--abort` ends it, `git resync` runs again,
+7. pushes with `--force-with-lease`, which replaces the branch on origin only if it still is where `origin/my-branch` says, so a push from elsewhere since step 4 is refused as well.
+
+A branch that is already up to date with the base stays as it is, and the push finds nothing to do.
+
+When a command `retry` is on the `PATH`, one that repeats a failing command a few times, the three steps that use the network, `git ls-remote`, `git fetch` and `git push`, run through it; without one, each runs once. A missing base or a moved branch stops at once all the same, because `git ls-remote` succeeds in both cases and there is nothing to repeat. After any failure `git resync` is simply run again: until the push nothing on origin has changed, and a branch that is already rebased is pushed as it is.
 
 ### 🧹 Cleaning up after the merge
 
