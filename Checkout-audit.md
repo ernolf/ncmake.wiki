@@ -264,6 +264,8 @@ It runs `make php-audit` first. Its inventory has every route, command, backgrou
 4. `occ setupchecks` runs, the settings pages of the app answer the admin, and the capabilities and a PROPFIND with `Depth: 1` are requested
 5. the app is disabled and enabled again
 
+An app the server ships is disabled before the server is read without it. One of `alwaysEnabled` in `core/shipped.json` the server refuses to disable, and what it registers is there before it comes: its settings forms are looked for among all the server loads, the settings pages requested are those of its namespace, its commands and capabilities are not told apart from those of the server, and step 5 is left out. `[i]` `always-enabled` says so.
+
 The database and the PHP cap of the app are the ones `install-test` chooses: `[!]` `php-max-below-server` where the server refuses the max-version of the app, `[!]` `server-stopped` where the server could not be installed on PostgreSQL, `[i]` `server-db-untestable` for an app that names only mysql or oci. The apps it needs from the App Store are fetched the same way, into `build/runtime-audit/deps/<tag>/`; what their absence causes, a route, a command or a job that fails or is not loaded, and the log entries behind it, is the one `[i]` finding `needs-app`, and the server gets no `[ok]` then.
 
 Route parameters are not guessed. A parameter is filled from the defaults of the route, or from `runtime_params` in `ncmake.mk`:
@@ -303,6 +305,7 @@ A route with a parameter left over is not requested.
 | `[i]` `route-unreached` | a request reaches another route or none, with the route it reaches; not for a route `route-not-registered` reports |
 | `[i]` `routes-not-listed`, `routes-not-matched` | `occ router:list` and `occ router:match` give no answer, as before Nextcloud 31, or only `occ router:match` does not |
 | `[i]` `capability-not-listed` | the app registers a capability, and no new key appears |
+| `[i]` `always-enabled` | the server refuses to disable the app (`alwaysEnabled` in `core/shipped.json`): its commands and capabilities are not told apart from those of the server, and it is not disabled and enabled again |
 | `[ok]` | nothing of the above |
 
 A log entry counts when its `app` field is the app, or a file or a class of its trace is. The finding names the step that logged it and the frame in the app. `route-open` carries `"security": true` in the JSON, like the findings of `php-audit`.
@@ -317,7 +320,7 @@ It runs `make php-audit` first, then starts the highest major the app declares f
 
 | Phase | The server |
 |---|---|
-| `base` | without the app; an app the server ships is disabled |
+| `base` | without the app; an app the server ships is disabled, one of `alwaysEnabled` in `core/shipped.json` the server refuses to disable stays with the release the server ships |
 | `previous` | with the previous release of the app |
 | `app` | with the staged app, installed over the previous release as an update would, with `occ upgrade` where the server asks for it; a copy with the version of the previous release, as the head of a pull request mostly has, counts as an update of it. Apache then restarts and Redis is emptied, so no request runs the code or the routes the previous release left cached |
 
@@ -345,6 +348,7 @@ What counts are the queries, the cache operations and the events of each request
 | `[i]` `queries-shifted`, `queries-shifted-since` | a request has more queries, none with a frame of the app: the server runs them in another request once the app is enabled, as with a lazy load of its config, and that request shows fewer |
 | `[i]` `cache-added` | the app adds cache operations to a request that is not its own |
 | `[i]` `previous-none`, `previous-not-enabled` | no previous release, or it does not enable on this server |
+| `[i]` `always-enabled` | the server refuses to disable the app (`alwaysEnabled` in `core/shipped.json`): `base` has the release the server ships, so the requests that are not the app’s compare that release with the staged app |
 | `[i]` `routes-skipped`, `routes-not-get` | routes not measured: a parameter without a value, or no GET |
 | `[i]` `route-unreached` | `occ router:match` finds another route for a request of the app than the one it was sent for, or none: its figures are those of that route, or of the 404 or 405 of the server |
 | `[i]` `profile-unstable` | a request reached its lowest query count in one round only |
