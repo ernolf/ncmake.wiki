@@ -260,7 +260,7 @@ It runs `make php-audit` first. Its inventory has every route, command, backgrou
 
 1. the staged app is copied into `custom_apps` and enabled; where it is a newer release of an app the server ships, the server asks for `occ upgrade`, and it runs
 2. every route is requested once without credentials, and once as a user, or as the admin where the route declares neither `NoAdminRequired` nor `PublicPage`; a POST, PUT or PATCH carries `{}` with `Content-Type: application/json`, as a client sends it
-3. every command the app adds runs with `--help`, every background job in the namespace of the app once with `occ background-job:execute --force-execute <id>`
+3. every command the app adds, a hidden one too, runs with `--help`, every background job in the namespace of the app once with `occ background-job:execute --force-execute <id>`
 4. `occ setupchecks` runs, the settings pages of the app answer the admin, and the capabilities and a PROPFIND with `Depth: 1` are requested
 5. the app is disabled and enabled again
 
@@ -287,7 +287,7 @@ A route with a parameter left over is not requested.
 | `[!]` `controller-not-built` | the server cannot build what the controller of a route needs |
 | `[!]` `route-open` | a route without `PublicPage` answers 2xx without credentials |
 | `[!]` `command-list-failed` | `occ list` fails once the app is enabled, with its exit code and what it printed; the commands are then neither counted nor run |
-| `[!]` `command-not-registered`, `command-failed` | `occ` lists fewer new commands than `info.xml` has, or `--help` fails |
+| `[!]` `command-not-registered`, `command-failed` | `occ` lists fewer new commands, the hidden ones counted, than `info.xml` has that are not disabled, or `--help` fails |
 | `[!]` `job-list-failed` | `occ background-job:list` fails once the app is enabled, with its exit code and what it printed; the jobs are then neither counted nor run |
 | `[!]` `job-not-listed`, `job-failed` | a job of `info.xml` is not in `occ background-job:list`, or it fails |
 | `[!]` `setupcheck-not-listed`, `setupcheck-failed` | a setup check the app registers is not listed, or it throws |
@@ -304,6 +304,7 @@ A route with a parameter left over is not requested.
 | `[i]` `routes-skipped` | routes not requested for want of a parameter value |
 | `[i]` `route-unreached` | a request reaches another route or none, with the route it reaches; not for a route `route-not-registered` reports |
 | `[i]` `routes-not-listed`, `routes-not-matched` | `occ router:list` and `occ router:match` give no answer, as before Nextcloud 31, or only `occ router:match` does not |
+| `[i]` `command-disabled` | a command of `info.xml` returns false from `isEnabled()` on the server, and the console leaves it out; it is not counted as missing |
 | `[i]` `capability-not-listed` | the app registers a capability, and no new key appears |
 | `[i]` `always-enabled` | the server refuses to disable the app (`alwaysEnabled` in `core/shipped.json`): its commands and capabilities are not told apart from those of the server, and it is not disabled and enabled again |
 | `[ok]` | nothing of the above |
