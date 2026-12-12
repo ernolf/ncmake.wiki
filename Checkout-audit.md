@@ -291,7 +291,7 @@ A route with a parameter left over is not requested.
 | `[!]` `job-list-failed` | `occ background-job:list` fails once the app is enabled, with its exit code and what it printed; the jobs are then neither counted nor run |
 | `[!]` `job-not-listed`, `job-failed` | a job of `info.xml` is not in `occ background-job:list`, or it fails |
 | `[!]` `setupcheck-not-listed`, `setupcheck-failed` | a setup check the app registers is not listed, or it throws |
-| `[!]` `settings-not-loaded`, `settings-failed` | a settings form of `info.xml` is not loaded, or its page answers no 200 |
+| `[!]` `settings-not-loaded`, `settings-failed` | a settings form of `info.xml` is not loaded and the server gives no reason, or its section is not listed while another server of the run shows it, or its page answers no 200; class names are compared without regard to case, and a form only for delegation (`<admin-delegation>`) counts as loaded |
 | `[!]` `capabilities-failed`, `dav-failed`, `repair-failed` | the capabilities, WebDAV, or disabling and enabling again fail |
 | `[!]` `log-errors` | an entry of level 3 or higher that no finding above reports |
 | `[!]` `log-long-transaction` | a transaction that took longer than 1s |
@@ -305,6 +305,8 @@ A route with a parameter left over is not requested.
 | `[i]` `route-unreached` | a request reaches another route or none, with the route it reaches; not for a route `route-not-registered` reports |
 | `[i]` `routes-not-listed`, `routes-not-matched` | `occ router:list` and `occ router:match` give no answer, as before Nextcloud 31, or only `occ router:match` does not |
 | `[i]` `command-disabled` | a command of `info.xml` returns false from `isEnabled()` on the server, and the console leaves it out; it is not counted as missing |
+| `[i]` `settings-hidden` | a settings form of `info.xml` returns null from `getSection()` on the server, which hides it |
+| `[i]` `settings-section-missing` | a settings form of `info.xml` names a section the server does not list, and no other server of the run shows it |
 | `[i]` `capability-not-listed` | the app registers a capability, and no new key appears |
 | `[i]` `always-enabled` | the server refuses to disable the app (`alwaysEnabled` in `core/shipped.json`): its commands and capabilities are not told apart from those of the server, and it is not disabled and enabled again |
 | `[ok]` | nothing of the above |
