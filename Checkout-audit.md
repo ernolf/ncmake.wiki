@@ -485,7 +485,7 @@ Then the findings:
 | `[i]` `ocp-removed-soon` | a deprecated class, method or constant of the public API that Nextcloud master no longer has. Nothing fails before the app declares a major without it, and `ocp-missing` reports it then |
 | `[i]` `ocp-deprecated` | a deprecated class, method or constant of the public API, with the major that deprecates it and the replacement it names |
 | `[!]` `legacy-hook` | a listener on a legacy hook of the server: `OCP\Util::connectHook()`, `OC_Hook::connect()` or `listen()` on a hook scope. `[!]` where a declared major has removed the hook or the oldest one deprecates `connectHook()`, else `[i]`. Each place names the event that replaces the hook. Which hooks were removed and by which event is data, `data/nextcloud-hooks.json`, read from the upgrade notes of the developer manual. `ocp-deprecated` leaves these calls to this finding |
-| `[!]` `info-xml-class-missing`, `info-xml-class-wrong-type` | a class `info.xml` names is not in the app, or is not what the server expects in that place |
+| `[!]` `info-xml-class-missing`, `info-xml-class-wrong-type` | a class `info.xml` names is not in the app, or is not what the server expects in that place. A command with `#[AsCommand]` of the public API needs no Symfony `Command` in the majors that read the attribute; it is reported only when the app declares an older major, and the place names those majors |
 | `[!]` `setup-check-wrong-type` | `registerSetupCheck()` is given a class that is no setup check |
 | `[!]` `repair-expensive-step` | a repair step that implements `IRepairStepExpensive` outside `<post-migration>` |
 | `[!]` `install-php` | `appinfo/install.php` or `appinfo/update.php` |
