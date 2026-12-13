@@ -27,7 +27,7 @@ An app states the same fact in several files, and each file is valid on its own.
 
 - the version in `appinfo/info.xml` against the one in `package.json`, in `composer.json` and in the two root entries of `package-lock.json`, where they state one, compared as written. A difference is a `[!]` finding that names `make version`, which bumps the three manifests and re-syncs the lockfile in one step, and the [`lint-version` workflow](Workflows#-the-workflows-ncmake-ships), which fails a push or a pull request on it
 - the PHP floor in `info.xml` against `composer.json`. A lower floor in `info.xml` is a `[!]` finding: the server enables the app on a PHP below the composer floor, where the packages resolved for that floor may not run. A lower floor in `composer.json` is a note that names the version to raise it to, since the server does not enable the app below `min-version` and `make build` resolves `vendor/` on that floor or above
-- every PHP extension that `composer.json` or a package in `composer.lock` requires against the `<lib>` entries in `info.xml`, unless every maintained Nextcloud server requires it in its own `composer.json` or PHP has it built in
+- every PHP extension that `composer.json` or a package in `composer.lock` requires against the `<lib>` entries in `info.xml`, unless every maintained Nextcloud server requires it in its own `composer.json` or in the list "Required PHP Modules" of the admin manual, or PHP has it built in
 - the Node version in `package.json` against `.nvmrc` and against the installed workflows
 - the scripts of `package.json` against the workflows under `.github/workflows/`, see [below](#-the-scripts-and-the-workflows)
 
@@ -213,8 +213,18 @@ The database is the one `<dependencies><database>` allows. Nextcloud refuses an 
 | `<database>` of the app | The server runs on |
 |---|---|
 | none, or sqlite among them | SQLite, as the image is installed |
-| pgsql and not sqlite | PostgreSQL: the server is installed anew on `ghcr.io/nextcloud-releases/aio-postgresql` beside it, which shares its network and is removed with its volume after the run |
+| pgsql and not sqlite | PostgreSQL: the server is installed anew on `ghcr.io/nextcloud-releases/aio-postgresql` beside it, whose network the server shares, or that of the Redis container where one runs, and which is removed with its volume after the run |
 | only mysql or oci | nothing: `[i]` the app cannot be tested on the images |
+
+Where the app needs Redis, each server runs beside it, as for `profile`: the unchanged image `aio-redis` of Nextcloud All-in-One (`profile_redis_image`), in a container whose network the server shares, and the PostgreSQL container too where the app runs on it. Neither publishes a port. The server looks for Redis on 127.0.0.1:6379 when `config.php` names none, so an app that asks the server for Redis, as `notify_push` does for its queue, finds it there; the caches and the file locking of the server stay where the image has them. A server that does not reach Redis stops with `[!]` `install-stopped`; the error of the last check is in `redis.err`, the status and the log of the Redis container in `redis.log`.
+
+| The app needs Redis where | `redis=` in `build/install-test/range` |
+|---|---|
+| `info.xml` names `<lib>redis</lib>` | `lib` |
+| the inventory of `make php-audit`, which runs first, has a use of the extension redis, guarded or not | `code` |
+| neither: no Redis runs | empty |
+
+With `TARBALL=`, `php-audit` reads the tarball, not the checkout: a copy of the unpacked tree in `build/install-tarball/audit/`, so that the tree the server installs stays as the tarball has it.
 
 The PHP of each server is the newest its major runs on. Where it is above `<php max-version>`, Nextcloud refuses the app: `[!]`, the app is not fit for that server as it declares itself. The run then raises max-version in the copy of the app to the PHP of the server and goes on, so the finding says whether the code runs there anyway and the declaration only lags behind. Where the app does not enable even so, it runs once more on `ncmake-server:<major>-php<minor>`, the same server on the PHP of max-version, and the finding holds what that run found.
 
@@ -266,7 +276,7 @@ It runs `make php-audit` first. Its inventory has every route, command, backgrou
 
 An app the server ships is disabled before the server is read without it. One of `alwaysEnabled` in `core/shipped.json` the server refuses to disable, and what it registers is there before it comes: its settings forms are looked for among all the server loads, the settings pages requested are those of its namespace, its commands and capabilities are not told apart from those of the server, and step 5 is left out. `[i]` `always-enabled` says so.
 
-The database and the PHP cap of the app are the ones `install-test` chooses: `[!]` `php-max-below-server` where the server refuses the max-version of the app, `[!]` `server-stopped` where the server could not be installed on PostgreSQL, `[i]` `server-db-untestable` for an app that names only mysql or oci. The apps it needs from the App Store are fetched the same way, into `build/runtime-audit/deps/<tag>/`; what their absence causes, a route, a command or a job that fails or is not loaded, and the log entries behind it, is the one `[i]` finding `needs-app`, and the server gets no `[ok]` then.
+The database, Redis where the app needs it and the PHP cap of the app are the ones `install-test` chooses: `[!]` `php-max-below-server` where the server refuses the max-version of the app, `[!]` `server-stopped` where the server could not be installed on PostgreSQL or does not reach Redis, `[i]` `server-db-untestable` for an app that names only mysql or oci. The apps it needs from the App Store are fetched the same way, into `build/runtime-audit/deps/<tag>/`; what their absence causes, a route, a command or a job that fails or is not loaded, and the log entries behind it, is the one `[i]` finding `needs-app`, and the server gets no `[ok]` then.
 
 Route parameters are not guessed. A parameter is filled from the defaults of the route, or from `runtime_params` in `ncmake.mk`:
 
@@ -473,6 +483,7 @@ The report starts with an inventory, `"inventory"` in the JSON:
 - what `info.xml` names: background jobs, settings, commands, DAV plugins, repair steps, navigation and the like
 - the background jobs, with their kind (timed, queued), interval, time sensitivity and, for a timed one, whether `info.xml` lists it
 - the endpoints, which the report prints as a table: every route with verb, path, kind, controller method, access and OpenAPI scope, then the DAV plugins and the capabilities
+- the PHP extensions the code uses beyond those every maintained server has, `optional` where every use is guarded, and whether `info.xml` names each as `<lib>`
 
 Then the findings:
 
@@ -487,6 +498,9 @@ Then the findings:
 | `[!]` `psr-0` | a `psr-0` autoload entry |
 | `[!]` `vendor-shadows-server` | a package in `vendor/` that the server ships itself in a declared major. Without an installed `vendor/` the packages come from `composer.lock` |
 | `[i]` `dev-tools-in-root` | development tools in `require-dev` of the root instead of a `vendor-bin/` per tool |
+| `[!]` `php-extension-without-lib` | the code uses a PHP extension not every maintained server has, unguarded, and `info.xml` names no `<lib>` for it: the server enables the app where the extension is missing, and the app fails on its first use. One that `composer.json` requires as `ext-<name>` is left to the check of `consistency-audit`, which holds it against `<lib>` |
+| `[i]` `php-extension-not-in-composer` | such an extension is missing from `require` of the root `composer.json` as `ext-<name>`. `composer install` checks it and `composer.lock` records it; the server reads only `<lib>` |
+| `[i]` `php-extensions-unknown` | `data/nextcloud-server.json` could not be read, so which extensions a server has is unknown and the two findings above are left out |
 | `[!]` `private-api` | `OC\` and `OC_` classes and `OC::$server`: only `OCP` and `NCU` are public |
 | `[!]` `implements-consumable` | a class implements or extends what the public API marks `#[Consumable]` |
 | `[!]` `ocp-missing` | a class, method or constant of the public API, or a method of it the app overrides, that a declared major no longer has. The place names the last major that has it and the replacement the deprecation names |
@@ -537,6 +551,10 @@ Then the findings:
 A route counts as called when its name or its path is in the PHP source, the templates, the navigation of `info.xml` or the frontend source, `src/` or else `js/`. Where the frontend puts the path of the app and the rest of a URL together at run time, every text there that reads like a path below the app counts. The comments of the frontend source are left out: a `//` or `/* */` comment of JavaScript or TypeScript, also in a `<script>` of a `.vue` file, and an `<!-- -->` comment of a `.vue` file outside its `<script>`. A path in a comment is neither a call nor a URL the frontend builds. The test files are left out as well, a file in `__tests__/` or `__mocks__/` and one named `*.test.*` or `*.spec.*`: a test never reaches the browser. A route whose last placeholder has the requirement `.+` or `.*` takes a longer path too, as the server does: that placeholder holds the rest of the path, slashes included. This counts for the calls as for `frontend-url-without-route`.
 
 **What the server has in which major** is not written into ncmake. It is read from the package `nextcloud/ocp` and from `composer.lock` of `nextcloud/3rdparty`, per major, into `data/nextcloud-ocp.json` and `data/nextcloud-3rdparty.json` of ncmake. A method the package declares again with `#[\Override]` counts from the major in which a parent has it. A finding that depends on a major is held against the range `info.xml` declares and names the major the data has: "which Nextcloud 30 is the last major to have". `ocp-missing`, `ocp-since-above-min` and `ocp-removed-soon` carry `"uses"` in the JSON, one entry per place with `place`, `symbol`, `majors` (the first and the last major that has it) and `missing`, the majors without it: those of the declared range, and for `ocp-removed-soon` those after the last one that has it, up to master.
+
+**The PHP extensions** a server has are the builtins of PHP (core, date, hash, json, pcre, random, reflection, spl, standard) and those that the `composer.json` of the server and the list "Required PHP Modules" of the admin manual name for every maintained major, `extensions` and `manual_extensions` of `data/nextcloud-server.json`. Which extension a class or a function of PHP belongs to is `data/php-extensions.json`, read from [JetBrains/phpstorm-stubs](https://github.com/JetBrains/phpstorm-stubs). A class or a function that `3rdparty/` declares as a polyfill in every maintained major, `Normalizer` or `idn_to_ascii()` for example, is no use of the extension: the server has it either way. A use is a `new`, a static call, a class constant, a function call, an `extends` or `implements`, and `OC\RedisFactory::getInstance()` of the server for redis.
+
+A use is guarded where the same file asks `extension_loaded()`, `class_exists()`, `interface_exists()`, `enum_exists()`, `function_exists()` or `is_callable()` for it, or `isAvailable()` of `OC\RedisFactory` for redis, or where a `try` that catches `Error` or `Throwable` is around it. An extension with only guarded uses is optional: the app runs without it, as it does without Memcached, LDAP or Imagick where it offers them, and that is no finding. The inventory lists it as `optional`.
 
 **The migrations** are checked the way `OC\DB\MigrationService` checks them when the app is installed or updated, without a server: the steps of `changeSchema()` in `lib/Migration/` run in the order the server runs them, and each step is held against the schema before it. What the server checks in which major is read from its source into `data/nextcloud-server.json`. Up to Nextcloud 32 the checks apply only where `<dependencies><database>` in `info.xml` is missing or names `oci`. A migration finding names the majors it holds for; there the server stops the install or the update.
 
