@@ -18,7 +18,7 @@ The lock file decides how the frontend is installed. `package-lock.json` or `npm
 
 The frontend can also live in `js/`: with `js/package.json` and no `package.json` at the root, `make build` and `make npm` run in `js/`, with the lock file, `engines` and `packageManager` found there, and the analysers read the frontend there too. `js/node_modules/` never ships. The build output is what an ignore rule under `js/` names besides `node_modules`, in the root `.gitignore` or in `js/.gitignore`, and `make dist` refuses while it is missing. `make version` bumps the `package.json` at the root only.
 
-When a step fails, its last line quotes the first line of its output that has the form of an error, as `composer stopped at: …` or `npm stopped at: …` (`pnpm`, `yarn`). Composer and npm close with the path of a debug log, the usage of a command or a stack trace; the cause stands above that.
+When a step fails, its last line quotes the first line of its output that has the form of an error, as `composer stopped at: …` or `npm stopped at: …` (`pnpm`, `yarn`). A step that failed on a lost connection while it fetched runs again (see [[Getting started]]); the quoted line then comes from its last try. Composer and npm close with the path of a debug log, the usage of a command or a stack trace; the cause stands above that.
 
 When a side does not apply, it is skipped with a note. Apps with special build steps override the commands in `ncmake.mk` (see [[Per-app tuning]]).
 
