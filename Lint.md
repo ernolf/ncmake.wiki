@@ -1,6 +1,6 @@
 # 🛡️ Lint
 
-The lint workflows of [ncmake-workflows](https://github.com/ernolf/ncmake-workflows) as make targets. Each target collects the same files, runs the same tool in the same version and fails where its workflow fails, so a finding shows on your machine before it shows in a public CI log. `make lint-actions` asks whether the workflows of the repository are valid, `make lint-actions-security` whether one of them can be attacked, and one target per template asks the same of shell scripts, Containerfiles, Markdown, YAML, PHP and plain web files; `make lint` runs every lint target. Every lint workflow runs these very targets on the runner.
+The lint workflows of [ncmake-workflows](https://github.com/ernolf/ncmake-workflows) as make targets. Each target collects the same files, runs the same tool in the same version and fails where its workflow fails, so a finding shows on your machine before it shows in a public CI log. `make lint-actions` asks whether the workflows of the repository are valid, `make lint-actions-security` whether one of them can be attacked, and one target per template asks the same of shell scripts, Containerfiles, Markdown, YAML, PHP and plain web files, and `make lint-agents` whether a coding agent can use the files written for it; `make lint` runs every lint target. Every lint workflow runs these very targets on the runner.
 
 > [!TIP]
 > **TL;DR** — `make dev-init` once per machine, then `make lint` (the first run fetches each tool once). What fails the workflow is `[!]` and exits 1, what passes it is `[i]`. `ARGS=--details` adds the files a target checked, `ARGS=--json` the machine-readable form, `SARIF=<file>` on `make lint-actions-security` the form GitHub code scanning reads, `make help-<target>` the full option list of a target.
@@ -9,6 +9,7 @@ The lint workflows of [ncmake-workflows](https://github.com/ernolf/ncmake-workfl
 - [Which files they read](#-which-files-they-read)
 - [What fails and what passes](#-what-fails-and-what-passes)
 - [What lint-actions-security checks](#-what-lint-actions-security-checks)
+- [What lint-agents checks](#-what-lint-agents-checks)
 - [Where the tools come from](#-where-the-tools-come-from)
 - [make lint](#-make-lint)
 - [Options](#-options)
@@ -20,8 +21,9 @@ The lint workflows of [ncmake-workflows](https://github.com/ernolf/ncmake-workfl
 |---|---|---|
 | `make lint-actions` | actionlint, with shellcheck over the `run:` scripts | whether every tracked workflow is valid |
 | `make lint-actions-security` | zizmor | what makes a workflow or action definition attackable |
+| `make lint-agents` | the analyser itself, with markdownlint-cli2 | the files for coding agents: skills, instructions, their links |
 | `make lint-containerfiles` | hadolint, with shellcheck over every `RUN` | every tracked Containerfile and Dockerfile |
-| `make lint-markdown` | markdownlint-cli2 | every tracked Markdown file |
+| `make lint-markdown` | markdownlint-cli2 | every tracked Markdown file except the files for coding agents |
 | `make lint-php-syntax` | `php -l`, once per PHP version | the tracked PHP files outside `vendor/`, `node_modules/`, `stubs/` and a path with `{{` |
 | `make lint-shell` | shellcheck and the rule [`unset-local`](#-unset-local) | every tracked shell script |
 | `make lint-version` | the analyser itself | the version of `package.json`, `composer.json` and `package-lock.json` against `appinfo/info.xml` |
@@ -44,6 +46,7 @@ A configuration of the tool in the repository wins, as it does on the runner. Wi
 - `lint-shell` takes every `*.sh` and `*.bash`, and every other file whose shebang names sh, bash, dash or ksh. It reads the repository's shellcheck configuration.
 - `lint-containerfiles` takes `Containerfile`, `Dockerfile`, `*.containerfile` and `*.dockerfile`, such as `Dockerfile.dev` or `app.Containerfile`. It reads the repository's hadolint configuration.
 - `lint-markdown` and `lint-yaml` read the repository's configuration of markdownlint-cli2 and of yamllint.
+- `lint-agents` and `lint-markdown` split the tracked Markdown files between them. `lint-agents` takes the files for coding agents: `AGENTS.md`, `AGENTS.override.md`, `CLAUDE.md`, `CLAUDE.local.md` and `GEMINI.md` at any depth; every file below `.agents/` and `.claude/`; for GitHub Copilot `.github/copilot-instructions.md`, `.github/instructions/*.instructions.md`, `.github/prompts/*.prompt.md` and `.github/agents/*.md`; for Cursor `.cursor/rules/*.mdc` and `.cursorrules`; for Windsurf `.windsurf/rules/*.md` and `.devin/rules/*.md` at any depth and `.windsurfrules`; for Cline `.clinerules`, a file or a folder of `.md` and `.txt` files, and `.cline/rules/`; for Kiro `.kiro/steering/*.md`; and every skill: the directory of a `SKILL.md` with everything below it. A `SKILL.md` at the root is a skill, but does not make the whole repository one. `lint-markdown` takes the rest.
 - `lint-vue-imports` finds a static or dynamic import, a re-export, a `require` and a `vi.mock` or `jest.mock` of the root in `.vue`, `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, `.mts`, `.cts` and `.tsx` files. An entry point such as `@nextcloud/vue/components/NcButton` passes.
 - `lint-version` compares `version` of `package.json` and `composer.json`, and `version` and `packages[""].version` of `package-lock.json`, with `<version>` of `appinfo/info.xml`, as written: `1.2.0-beta.1` is not `1.2.0-rc.1`. A version that differs is one finding, which names every place that states it. A file that states no version is not checked, and a repository without `appinfo/info.xml` passes. `make version` bumps them all in one step.
 - `lint-web` passes a repository with a `package.json`, or with its frontend in `js/` and `js/package.json` there, which lints through its own scripts, and leaves out minified `*.min.js` and `*.min.css` and the output of a bundler (a `.map` or `.LICENSE.txt` beside the file, or `__webpack_require__` or a `sourceMappingURL` comment in it). Its default ESLint configuration gives `test/` and `tests/` the Node globals.
@@ -60,6 +63,7 @@ A configuration of the tool in the repository wins, as it does on the runner. Wi
 - a hadolint finding below its `failure-threshold` is `[i]`; the threshold is `info` unless the configuration sets one
 - a parse or fatal error of `php -l` is `[!]` under the version that reports it, a warning or deprecation `[i]`; a line `php -l` prints about a file without one of those kinds, as when the parse runs out of memory, is `[!]` when php exits with an error. `php -l` runs without a memory limit, in the template as in the target
 - zizmor: see [below](#-what-lint-actions-security-checks)
+- `lint-agents`: see [below](#-what-lint-agents-checks)
 
 Each finding names the file, the line, the rule and the page of the rule, which says how to fix it or how to ignore it.
 
@@ -92,6 +96,32 @@ local mode
 Findings of medium and high severity are `[!]` and exit 1, as they fail the workflow; low and informational ones are `[i]`. Each names the file and line, the severity and confidence zizmor gives it, and the page of the zizmor audit, which says how to fix the finding or how to ignore it. A finding the repository's configuration or an inline `# zizmor: ignore[...]` ignores is left out.
 
 Each finding also says whether its audit describes an attack or hardening, as the audit table `lib/actions-security-audits.json` of ncmake sorts every audit of the zizmor release. An attack is a path into the repository, its secrets or what it releases, such as a template injection or a dangerous trigger, and only it is security. Hardening narrows what a compromise elsewhere could reach, such as an action not pinned to a commit or a token scope broader than the job needs; it keeps its level and still fails the check. An audit the table does not know yet counts as an attack, and the smoke workflow of ncmake fails until it is sorted.
+
+## 🤖 What lint-agents checks
+
+A coding agent reads `AGENTS.md`, a skill or the rules of Copilot or Cursor as they stand, and a rule made for Markdown that people read on GitHub tells little about whether it can use them: an agent does not care how long a line is or whether a heading has a blank line around it. So these files are not linted by `lint-markdown`, and `lint-agents` asks what matters to an agent instead. Each finding carries a `kind` in the JSON:
+
+- **`spec`**: a skill against the [Agent Skills specification](https://agentskills.io/specification), with the messages of its validator `skills-ref validate`. `[!]` is what the validator rejects: a frontmatter that is missing, not closed with `---` or no YAML mapping, a `name` that is missing, longer than 64 characters, not lowercase `a-z`, `0-9` and single hyphens, or not the name of its directory, a `description` that is missing or longer than 1024 characters, and a `compatibility` longer than 500. `[i]` is what the specification recommends: no fields beyond its own (Claude Code reads more of them, so an extra field passes), a body under 500 lines, references one level deep from `SKILL.md`, and the file named `SKILL.md`; a file of the skill that `SKILL.md` never names is `[i]` as well, since an agent that reads the skill does not learn of it.
+- **`link`**: a relative link in any of the files that leads to no file of the checkout is `[!]`: the agent is sent to a file that does not exist. A link that leaves the repository, as `../../wiki` does on GitHub, is not checked.
+- **`stub`**: a skill kept in `.agents/skills/<name>/`, where agents that follow the specification find it, reaches Claude Code through a stub `.claude/skills/<name>/SKILL.md`, since Claude Code finds project skills only there. A stub whose frontmatter differs from the skill's is `[!]`, as Claude Code decides by the stub when to load the skill; a skill without a stub is `[i]`.
+- **`style`**: markdownlint with the rules that change what a reader takes from the text, every finding `[i]`: a heading that is none or skips a level (MD001, MD018 to MD021, MD023), a heading repeated among its siblings (MD024), emphasis in place of a heading (MD036), a list item out of line (MD005), a reversed, empty or undefined link (MD011, MD042, MD052), a table row with the wrong number of cells (MD056), spaces that keep emphasis, code or a link from being one (MD037 to MD039), a fence without its language (MD040) and a `$` before a command (MD014). The repository's markdownlint configuration does not apply here.
+
+The frontmatter is read with the js-yaml that markdownlint-cli2 depends on, so the target fetches nothing beyond the packages of `lint-markdown`.
+
+The files it takes are those each tool documents as read from a repository, and a format a tool adds or renames is added to the list in `lib/lint-common.mjs`. The list was last held against these pages on 2026-12-15:
+
+| Tool | Files | Documentation |
+| --- | --- | --- |
+| AGENTS.md | `AGENTS.md` | [agents.md](https://agents.md/) |
+| Agent Skills | the skill directories | [agentskills.io/specification](https://agentskills.io/specification) |
+| Codex | `AGENTS.md`, `AGENTS.override.md` | [Custom instructions with AGENTS.md](https://developers.openai.com/codex/guides/agents-md) |
+| Claude Code | `CLAUDE.md`, `CLAUDE.local.md`, `.claude/` | [Memory](https://code.claude.com/docs/en/memory) · [Skills](https://code.claude.com/docs/en/skills) |
+| Gemini CLI | `GEMINI.md` | [GEMINI.md files](https://geminicli.com/docs/cli/gemini-md/) |
+| GitHub Copilot | `.github/copilot-instructions.md`, `.github/instructions/`, `.github/prompts/`, `.github/agents/` | [Customization cheat sheet](https://docs.github.com/en/copilot/reference/customization-cheat-sheet) |
+| Cursor | `.cursor/rules/*.mdc`, `.cursorrules` | [Rules](https://cursor.com/docs/rules) |
+| Windsurf | `.windsurf/rules/`, `.devin/rules/`, `.windsurfrules` | [Memories and rules](https://docs.windsurf.com/windsurf/cascade/memories) |
+| Cline | `.clinerules`, `.cline/rules/` | [Cline rules](https://docs.cline.bot/customization/cline-rules) |
+| Kiro | `.kiro/steering/` | [Steering](https://kiro.dev/docs/steering/) |
 
 ## 📦 Where the tools come from
 

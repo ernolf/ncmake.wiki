@@ -38,7 +38,7 @@ The manager knows three sources, and looks them up in this order:
 | Source | Content |
 |---|---|
 | `local` | the folder `.ncmake/workflows/` of your app: [workflows of its own](#-workflows-of-your-own), if it has any |
-| `ncmake` | the templates of [ernolf/ncmake-workflows](https://github.com/ernolf/ncmake-workflows), see [below](#-the-workflows-ncmake-ships): the release workflow, the updater, the backport command, the branch cleanup, the dependency updater, the GitHub change watcher, the install test, the profile of a pull request and nineteen lint gates |
+| `ncmake` | the templates of [ernolf/ncmake-workflows](https://github.com/ernolf/ncmake-workflows), see [below](#-the-workflows-ncmake-ships): the release workflow, the updater, the backport command, the branch cleanup, the dependency updater, the GitHub change watcher, the install test, the profile of a pull request and twenty lint gates |
 | `nextcloud` | the official [nextcloud/.github workflow templates](https://github.com/nextcloud/.github/tree/master/workflow-templates): lint-php, lint-info-xml, psalm-matrix, phpunit, reuse, block-unconventional-commits and many more |
 
 Discovery is live: the manager lists the sources via the GitHub API at run time, so a workflow added upstream appears in `make workflows-list` immediately — no ncmake update involved. On a name collision the first listed source wins: a workflow of your own overrides a template of the same name, and an `ncmake` template a Nextcloud one. A source you [add yourself](#-further-sources) ranks between `local` and `ncmake`.
@@ -47,7 +47,7 @@ The Nextcloud templates are worth a special note: they are largely **self-config
 
 ## 🧰 The workflows ncmake ships
 
-The `ncmake` source carries twenty-eight workflows. They live in [ernolf/ncmake-workflows](https://github.com/ernolf/ncmake-workflows), which lints them and keeps their actions current with Dependabot, so a template changes without an ncmake release. Seven drive ncmake's own machinery, one installs the app on real servers, one measures what a pull request adds to the requests of a server, and nineteen are lint gates that the Nextcloud templates do not cover:
+The `ncmake` source carries twenty-nine workflows. They live in [ernolf/ncmake-workflows](https://github.com/ernolf/ncmake-workflows), which lints them and keeps their actions current with Dependabot, so a template changes without an ncmake release. Seven drive ncmake's own machinery, one installs the app on real servers, one measures what a pull request adds to the requests of a server, and twenty are lint gates that the Nextcloud templates do not cover:
 
 | Workflow | What it does | Check to require |
 |---|---|---|
@@ -68,7 +68,8 @@ The `ncmake` source carries twenty-eight workflows. They live in [ernolf/ncmake-
 | `lint‑actions.yml` | `actionlint` over every tracked GitHub Actions workflow | `actionlint` |
 | `lint‑actions‑security.yml` | `zizmor` over every tracked workflow and action definition | `zizmor` |
 | `lint‑containerfiles.yml` | `hadolint` over every tracked Containerfile and Dockerfile | `hadolint` |
-| `lint‑markdown.yml` | `markdownlint-cli2` over every tracked Markdown file | `markdownlint` |
+| `lint‑markdown.yml` | `markdownlint-cli2` over every tracked Markdown file except the files for coding agents | `markdownlint` |
+| `lint‑agents.yml` | the skills, instructions and links written for coding agents, see [[Lint]] | `lint-agents` |
 | `lint‑version.yml` | holds the version of `package.json`, `composer.json` and `package-lock.json` against `appinfo/info.xml` | `version files` |
 | `lint‑deps.yml` | fails on a shipped dependency with a published vulnerability at a severity threshold, also every day | `lint-deps` |
 | `lint‑licences.yml` | fails on a shipped dependency under a licence the app cannot ship | `lint-licences` |
@@ -126,7 +127,8 @@ The `.mjs` extension makes the file an ES module whether or not the repository h
 
 - `lint-yaml` runs `make lint-yaml` of the [[Lint]] module and reads the repository's yamllint configuration. Its default is yamllint's own set, except that the `on:` key of a workflow is not a truthy value, long lines are allowed and the `---` document marker is optional.
 - `lint-actions` runs `make lint-actions` of the [[Lint]] module, as `lint-actions-security` below runs its target. It lints every YAML file in `.github/workflows/`, in [`.ncmake/workflows/`](#-workflows-of-your-own) and next to a `<name>.properties.json`, which is the layout of a workflow source such as ernolf/ncmake-workflows: a template is checked in the repository it is written in. actionlint reads `.github/actionlint.yaml` when the repository has one; without one it runs with a default that declares the self-hosted runners of Nextcloud, `ubuntu-latest-low` and `ubuntu-latest-assets`, as known labels. actionlint runs shellcheck over the `run:` scripts with the `disable=` and `enable=` of the repository's `.shellcheckrc`; a finding of severity error or warning fails the job, one of severity info or style is shown and passes.
-- `lint-markdown` runs `make lint-markdown` of the [[Lint]] module and reads the repository's markdownlint-cli2 configuration. Its default is markdownlint's rule set without the rules GitHub Markdown breaks on purpose: unwrapped prose (MD013), embedded HTML such as badges and sized images (MD033), a license comment before the first heading (MD041), consecutive alerts (MD028), heading anchors with emoji (MD051) and tables without padded pipes (MD060). A heading may repeat under another parent (MD024 `siblings_only`), as a changelog repeats its sections in every release. Tracked `node_modules/` and `vendor/` trees are skipped.
+- `lint-markdown` runs `make lint-markdown` of the [[Lint]] module and reads the repository's markdownlint-cli2 configuration. Its default is markdownlint's rule set without the rules GitHub Markdown breaks on purpose: unwrapped prose (MD013), embedded HTML such as badges and sized images (MD033), a license comment before the first heading (MD041), consecutive alerts (MD028), heading anchors with emoji (MD051) and tables without padded pipes (MD060). A heading may repeat under another parent (MD024 `siblings_only`), as a changelog repeats its sections in every release. Tracked `node_modules/` and `vendor/` trees are skipped, and so are the files for coding agents, which `lint-agents` checks.
+- `lint-agents` runs `make lint-agents` of the [[Lint]] module over `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, the instructions and rules of Copilot, Cursor, Windsurf, Cline and Kiro, `.agents/`, `.claude/` and every skill: a skill the Agent Skills specification rejects, a relative link to no file and a Claude Code stub that differs from its skill fail the job, the markdownlint rules that matter to an agent are reported. It takes no configuration of the repository. See [What lint-agents checks](https://github.com/ernolf/ncmake/wiki/Lint#-what-lint-agents-checks).
 
 **`lint-containerfiles`** picks a file by its name: `Containerfile` or `Dockerfile`, alone or with a suffix or prefix such as `Dockerfile.dev` or `app.Containerfile`. hadolint runs shellcheck on every `RUN` and reads the repository's hadolint configuration when there is one. The workflow runs `make lint-containerfiles` of the [[Lint]] module, which fetches the hadolint release `data/tools.json` of ncmake names and checks it against its digest, so the runner lints with the version your own machine uses.
 
