@@ -49,7 +49,7 @@ The audit, lint, workflow, App Store, integrity and translation targets are deve
 make dev-init
 ```
 
-From now on `make help` also shows the module targets, in this app and every ncmake app on the machine. Optionally, `make skill-install` puts the ncmake skill where an AI assistant finds it. → **[[Target reference]]**, **[[AI assistant]]**
+From now on `make help` also shows the module targets, in this app and every ncmake app on the machine. Optionally, `make skill-install` puts the skills of ncmake where an AI assistant finds them: the one for ncmake, and `agent-skill-creator` for skills of your own. → **[[Target reference]]**, **[[AI assistant]]**
 
 ## 6. Check the app
 

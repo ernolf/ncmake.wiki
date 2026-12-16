@@ -108,6 +108,8 @@ A coding agent reads `AGENTS.md`, a skill or the rules of Copilot or Cursor as t
 
 The frontmatter is read with the js-yaml that markdownlint-cli2 depends on, so the target fetches nothing beyond the packages of `lint-markdown`.
 
+To write a skill that passes, or to move `AGENTS.md`, `CLAUDE.md` and the documents they link into skills, ask the assistant with the `agent-skill-creator` skill, which `make skill-install` installs ([[AI assistant]]).
+
 The files it takes are those each tool documents as read from a repository, and a format a tool adds or renames is added to the list in `lib/lint-common.mjs`. The list was last held against these pages on 2026-12-15:
 
 | Tool | Files | Documentation |
