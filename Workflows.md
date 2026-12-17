@@ -305,13 +305,13 @@ Next to the lock the manager writes `.ncmake-workflows.json.license`, a [REUSE s
 
 ## 🔤 Placeholders and runner labels
 
-GitHub's workflow templates may contain placeholders in the form `$default-branch` (lowercase, hyphenated). The manager substitutes the ones it knows at install time:
+GitHub's workflow templates may contain the placeholders that the README of [actions/starter-workflows](https://github.com/actions/starter-workflows) lists: `$default-branch`, `$protected-branches` and `$cron-daily`. The manager substitutes this one at install time:
 
 | Placeholder | Replaced with |
 |---|---|
 | `$default‑branch` | the default branch of your origin remote (falls back to `main`) |
 
-Unknown placeholders of that form are left as-is and reported with a warning, so a new upstream placeholder never breaks the install — you edit the file manually and the manager treats your edit as `modified` from then on. Everything else in the files — `${{ ... }}` expressions, shell variables in `run:` blocks — is none of the manager's business and passes through untouched.
+`$protected-branches` and `$cron-daily` are left as-is and reported with a warning — you edit the file manually and the manager treats your edit as `modified` from then on. Everything else in the files — `${{ ... }}` expressions, shell variables in `run:` blocks, also one followed by a hyphen such as `$tag-php` — is none of the manager's business and passes through untouched.
 
 **Runner labels.** The Nextcloud templates run on the org's own runner pool, whose labels `data/github-runners.json` of ncmake names, taken from the workflows of nextcloud/.github and nextcloud/server. These are configured at the organization level and are therefore *org-scoped*: a repo outside that org has no such runner, so a job on that label would queue forever and never turn green. On install the manager rewrites each of them to `ubuntu-latest`, the runner GitHub hosts for every repository.
 
