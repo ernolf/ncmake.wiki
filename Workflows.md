@@ -291,7 +291,7 @@ For the unattended equivalent of `PR=1` — a signed, verified PR opened for you
 
 ## 🔄 Keeping them up to date automatically
 
-Running `make workflows-update` by hand works, but ncmake also ships a workflow that does it for you. The [[workflow updater|Workflow updater]] runs `make workflows-update` on a daily schedule and opens a pull request whenever a managed workflow has changed upstream. It is what replaces Dependabot for `.github/workflows/`. See **[[The workflow updater|Workflow updater]]** for installing it and the one-time token it needs.
+Running `make workflows-update` by hand works, but ncmake also ships a workflow that does it for you. The [[workflow updater|Workflow updater]] runs `make workflows-update` on a daily schedule and opens a pull request whenever a managed workflow or the [[bootstrap stub|Getting started]] has changed upstream. It is what replaces Dependabot for `.github/workflows/`. See **[[The workflow updater|Workflow updater]]** for installing it and the one-time token it needs.
 
 ## 🔒 The lock file
 

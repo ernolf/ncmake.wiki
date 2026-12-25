@@ -1,6 +1,6 @@
 # 🔄 The workflow updater
 
-The [[workflow manager|Workflows]] lets you install and update your CI workflows from their upstream templates by hand (`make workflows-update`). The **workflow updater** automates the update side: on a schedule it runs `make workflows-update` for you and opens a pull request whenever a managed workflow has changed upstream. It is what replaces Dependabot for the files under `.github/workflows/`.
+The [[workflow manager|Workflows]] lets you install and update your CI workflows from their upstream templates by hand (`make workflows-update`). The **workflow updater** automates the update side: on a schedule it runs `make workflows-update` for you and opens a pull request whenever a managed workflow or the [[bootstrap stub|Getting started]] has changed upstream. It is what replaces Dependabot for the files under `.github/workflows/`.
 
 > [!TIP]
 > **TL;DR** — Install with `make workflows-install W=workflow-updater`, set up the [[GitHub App]] it authenticates with, and from then on you get a pull request whenever your managed workflows drift from upstream. Locally modified workflows are left untouched.
@@ -18,11 +18,20 @@ The [[workflow manager|Workflows]] lets you install and update your CI workflows
 
 `workflow-updater.yml` is a workflow ncmake ships itself (source `ncmake`, like `release.yml`). Once installed and scheduled it:
 
-1. fetches the ncmake modules (`make dev-init`),
-2. refreshes the managed workflows from their upstream templates and, off the `stable*` branches, adds the lint workflows that would find a file to check (`make workflows-update`),
-3. opens a pull request if anything changed.
+1. brings the committed bootstrap stub to the one of ncmake `main`, see [below](#the-bootstrap-stub),
+2. fetches the ncmake modules (`make dev-init`),
+3. refreshes the managed workflows from their upstream templates and, off the `stable*` branches, adds the lint workflows that would find a file to check (`make workflows-update`),
+4. opens a pull request if anything changed.
 
 Besides the lint workflows it adds, it only ever touches workflows that are **managed** (listed in `.ncmake-workflows.json`) and **not locally modified**. Anything you edited by hand is left alone, exactly as with a manual `make workflows-update`.
+
+### The bootstrap stub
+
+A committed stub keeps working as it is, but a newer one can be better: the current one, for example, retries a failed first fetch. The updater holds the file `make` reads in your repository (`GNUmakefile`, `makefile` or `Makefile`) against [`bootstrap/GNUmakefile`](https://github.com/ernolf/ncmake/blob/main/bootstrap/GNUmakefile) of ncmake `main` and puts the newer stub into the same pull request.
+
+- The `NCMAKE_REF` line stays as you have it, so a pinned version stays pinned.
+- The file keeps its name. A stub still committed as `Makefile` is updated there; `git mv Makefile GNUmakefile` stays up to you.
+- A full copy of the Makefile, a Makefile of your own and a stub with other lines added are left alone, and the log of the run says so.
 
 ## 🧩 Installing it
 
@@ -51,11 +60,11 @@ The manual trigger only appears once the workflow is on your default branch. Tha
 
 ## ⚙️ What a run does
 
-A first job picks the branches: the default branch and every `stable*` branch that carries `.github/workflows/.ncmake-workflows.json`. For each of them the update job mints the app token, checks the branch out, runs `make dev-init` then `make workflows-update`, and hands any resulting changes to the pull-request step. `ubuntu-latest` already carries make, git, curl and python3, so there is nothing to set up. The commit is signed by the app's bot (so it is verified) and carries a matching `Signed-off-by`, so the DCO check passes.
+A first job picks the branches: the default branch and every `stable*` branch that carries `.github/workflows/.ncmake-workflows.json`. For each of them the update job mints the app token, checks the branch out, refreshes the stub, runs `make dev-init` then `make workflows-update`, and hands any resulting changes to the pull-request step. `ubuntu-latest` already carries make, git, curl and python3, so there is nothing to set up. The commit is signed by the app's bot (so it is verified) and carries a matching `Signed-off-by`, so the DCO check passes.
 
 ## 🚀 The pull request it opens
 
-If `make workflows-update` changed anything, the updater opens a pull request titled **`ci: update managed CI workflows from upstream`** on the branch `ncmake/ci/workflow-update`, containing only the refreshed and added files under `.github/workflows/` (plus the updated lock). Review the diff and merge it like the original adoption.
+If anything changed, the updater opens a pull request titled **`ci: update managed CI workflows from upstream`** on the branch `ncmake/ci/workflow-update`, containing only the refreshed and added files under `.github/workflows/` (plus the updated lock), the text of a license an updated workflow names, and the stub. When only the stub changed, the title is **`ci: update the ncmake bootstrap stub from upstream`**. Review the diff and merge it like the original adoption.
 
 **Maintenance lines.** On a `stable*` branch the pull request goes against the line, from `ncmake/ci/workflow-update-stableX.Y`. A line keeps the set of workflows of the tag it started from: the updater refreshes those, and a workflow `main` gained later comes over with `make workflows-install W=<name> PR=1` on the line, see [[Releasing]]. A line whose branch is deleted, as `make stable-branch RETIRE=1` offers, drops out by itself.
 

@@ -18,14 +18,14 @@ make reuse FIX=1
 git add LICENSES
 ```
 
-The stub is a dozen lines that never change. It fetches the real Makefile into a per-machine cache and includes it from there. Every developer who clones your app and runs `make` automatically gets the current ncmake, on every machine, for every app, from one shared cache.
+The stub is a dozen lines that never need a change. It fetches the real Makefile into a per-machine cache and includes it from there. Every developer who clones your app and runs `make` automatically gets the current ncmake, on every machine, for every app, from one shared cache.
 
 **Why `GNUmakefile`.** GNU make reads the first of `GNUmakefile`, `makefile` and `Makefile` it finds and none of the others. As `GNUmakefile` the stub is the file make reads, whatever other build file your app keeps; that file still runs with `make -f <name>`. An app that committed the stub as `Makefile` keeps working as long as no `makefile` or `GNUmakefile` sits beside it. `git mv Makefile GNUmakefile` removes that condition, and `make consistency-audit` points it out.
 
 The stub is the only thing you install by hand. Everything else ncmake contributes to your repository — the CI workflows (see [[Workflows]]) — is installed and updated through `make` targets once the stub is in place.
 
 > [!IMPORTANT]
-> **Only the stub lands in your repository**, and in an app set up for REUSE the text of its license. The stub file you committed stays byte-identical forever; the fetched Makefile lives in `~/.cache/ncmake/`, outside of every project. Running `make` creates or modifies nothing in your checkout (apart from the usual build outputs such as `build/`, `js/` and `vendor/`, which belong in your `.gitignore` anyway, as in every Nextcloud app). `git status` stays clean; there is nothing extra to ignore.
+> **Only the stub lands in your repository**, and in an app set up for REUSE the text of its license. Nothing you run changes the stub file you committed; only the [[workflow updater|Workflow updater]], where you installed it, proposes a newer one in a pull request. The fetched Makefile lives in `~/.cache/ncmake/`, outside of every project. Running `make` creates or modifies nothing in your checkout (apart from the usual build outputs such as `build/`, `js/` and `vendor/`, which belong in your `.gitignore` anyway, as in every Nextcloud app). `git status` stays clean; there is nothing extra to ignore.
 
 **How the cache stays current.** At most once per day (`NCMAKE_TTL_MIN`, default 1440 minutes) the cached Makefile checks upstream with a conditional GET (ETag): unchanged or offline keeps the cache, a new version replaces it and is used from the next run on. `make self-update` forces a refresh at any time.
 
