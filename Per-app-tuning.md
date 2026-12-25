@@ -59,4 +59,4 @@ Set on the command line (`make build RUNTIME=bare`), in the environment, or pers
 | `NCMAKE_DIR` | `$XDG_CACHE_HOME/ncmake`, else `~/.cache/ncmake` | cache location of the shared Makefile, the modules, the retry script, the analysers, the Node.js lines, the npm, corepack and yarn downloads and the tools of the lint module; `make cache-clean` lists and removes its entries |
 | `NCMAKE_TTL_MIN` | `1440` | minutes between upstream freshness checks |
 | `RETRY_MAX` | `30` | tries of a network call before it fails, see [[Getting started]] |
-| `RETRY_PAUSE` | `10` | seconds between two tries of a network call |
+| `RETRY_PAUSE` | `10` | the longest pause between two tries of a network call; the first pauses are 1, 2 and 5 seconds |
