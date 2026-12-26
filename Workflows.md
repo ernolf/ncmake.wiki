@@ -166,6 +166,20 @@ Each entry gets one issue, also once that is closed. The issue links the entry a
 
 **When the network fails.** Every call of the jobs to GitHub with gh, git or curl runs through the retry script of ncmake, on the terms [[Getting started]] describes; a job that makes one fetches the script first. That fetch, and the fetch of the ncmake bootstrap, come before the script and use curl's own retry: `RETRY_MAX` tries within `RETRY_MAX_TIME` seconds, the pause doubling from one second, whatever failed, a missing file too. Every workflow takes `RETRY_MAX`, `RETRY_PAUSE` and `RETRY_MAX_TIME` from the Actions variables of the same names, with the defaults 30, 10 and 600; a repository sets them under Settings → Secrets and variables → Actions → Variables. Where a missing branch, file or label is an answer, the job asks with curl, whose HTTP 404 the script takes as that answer; a failed gh call may be a lost connection as well. The calls of `dependabot-ignores` to the npm registry run through the script too, and a package the registry does not know is such an answer. The issue of `github-changes` is created once per run, since a second try could open it twice; the next run tries again. A comment or a reaction of `backport` and of the updaters is tried again, so one whose answer was lost may show twice.
 
+### The action `version-matrix`
+
+A workflow that tests an app against several servers needs to know which ones. The action `version-matrix` of ernolf/ncmake-workflows reads the Nextcloud and the PHP range from `appinfo/info.xml` and sets the server branches, the PHP versions and ready-made matrices as outputs:
+
+```yaml
+- name: Get version matrix
+  id: versions
+  uses: ernolf/ncmake-workflows/version-matrix@main
+```
+
+Its inputs and outputs are those of `nextcloud-libraries/nextcloud-version-matrix`, so in a workflow of your own only the `uses:` line changes. What differs is where the versions come from: `data/nextcloud-server.json` and `data/php-schedule.json` of ncmake, which a daily workflow generates from the sources of the server and of PHP, fetched at every run with the retry of ncmake. The [action.yml](https://github.com/ernolf/ncmake-workflows/blob/main/version-matrix/action.yml) lists every input and output.
+
+The templates of `nextcloud/.github` still use the original action. Leave installed ones as they are: a file edited by hand counts as `modified` and is no longer updated.
+
 ## 🏠 Workflows of your own
 
 A workflow that only your app needs lives in the folder `.ncmake/workflows/` of the app, as `<name>.yml`, optionally with `<name>.properties.json` next to it for the description in `make workflows-list`:
