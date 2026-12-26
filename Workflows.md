@@ -43,7 +43,7 @@ The manager knows three sources, and looks them up in this order:
 
 Discovery is live: the manager lists the sources via the GitHub API at run time, so a workflow added upstream appears in `make workflows-list` immediately — no ncmake update involved. On a name collision the first listed source wins: a workflow of your own overrides a template of the same name, and an `ncmake` template a Nextcloud one. A source you [add yourself](#-further-sources) ranks between `local` and `ncmake`.
 
-The Nextcloud templates are worth a special note: they are largely **self-configuring**. `lint-php.yml`, for example, computes its PHP version matrix at CI run time from your `appinfo/info.xml` (via the `nextcloud-version-matrix` action), so the very same file works in every app — the same DRY principle the whole of ncmake is built on. Most templates install without any per-app patching.
+The Nextcloud templates are worth a special note: they are largely **self-configuring**. `lint-php.yml`, for example, computes its PHP version matrix at CI run time from your `appinfo/info.xml` (via the `nextcloud-version-matrix` action, or [the one of ncmake](#the-action-version-matrix) in its place), so the very same file works in every app — the same DRY principle the whole of ncmake is built on. Most templates install without any per-app patching.
 
 ## 🧰 The workflows ncmake ships
 
@@ -173,12 +173,14 @@ A workflow that tests an app against several servers needs to know which ones. T
 ```yaml
 - name: Get version matrix
   id: versions
-  uses: ernolf/ncmake-workflows/version-matrix@main
+  uses: ernolf/ncmake-workflows/version-matrix@<commit> # main
 ```
+
+Pin it to a commit of `main`: `lint-actions-security` fails on an action that is not pinned. The version data is read fresh at every run whatever commit that is.
 
 Its inputs and outputs are those of `nextcloud-libraries/nextcloud-version-matrix`, so in a workflow of your own only the `uses:` line changes. What differs is where the versions come from: `data/nextcloud-server.json` and `data/php-schedule.json` of ncmake, which a daily workflow generates from the sources of the server and of PHP, fetched at every run with the retry of ncmake. The [action.yml](https://github.com/ernolf/ncmake-workflows/blob/main/version-matrix/action.yml) lists every input and output.
 
-The templates of `nextcloud/.github` still use the original action. Leave installed ones as they are: a file edited by hand counts as `modified` and is no longer updated.
+In the templates of `nextcloud/.github` the manager puts it in place of the original, pin included, as [`wf_own_matrix`](#-placeholders-and-runner-labels) decides. Never swap the line in an installed file by hand: it then counts as `modified` and is no longer updated.
 
 ## 🏠 Workflows of your own
 
@@ -338,6 +340,17 @@ wf_runner_rewrite = big=small a=b   # or: your own rewrite rules
 ```
 
 The rewrite is applied before the file is hashed, so it is invisible to the status model — a rewritten file is still `installed`, and `workflows-update` keeps it so.
+
+**Version matrix.** Fifteen of the Nextcloud templates compute the versions they test against with the action `nextcloud-libraries/nextcloud-version-matrix`. The manager can put [the action `version-matrix`](#the-action-version-matrix) of ncmake in its place, in every workflow it installs. One setting in `ncmake.mk` decides:
+
+```make
+wf_own_matrix = 1   # the version matrix of ncmake
+wf_own_matrix = 0   # the one the template names
+```
+
+Without the line, a repo of the `nextcloud` org keeps the original and every other repo gets the one of ncmake. Unlike the runner labels, which only exist inside the org, both actions work everywhere, so either value is fine in any repo. Commit the line, and the workflow updater follows it too. A fork counts by its own owner, unless `ncmake.mk` has the line.
+
+The setting can change at any time, in both directions: `workflows-list` then shows the files with the other action as `update available`, and `workflows-update`, or the next pull request of the updater, converts them. Locally modified files are skipped as always. The action of ncmake is pinned to the newest commit that changed it, recorded as `version-matrix` in the lock file, and `workflows-update` moves the pin along.
 
 **Template fixes.** A template can carry a defect that upstream has not fixed yet. ncmake fixes the ones it knows of on install, for every repository, and prints each fix. `psalm.yml` and `psalm-matrix.yml` append `--threads=1` to `composer run psalm`, whose script in the app often sets `--threads` itself; psalm 7.5 and later abort on the repeated option, so the fix drops the one of the template ([ncmake#515](https://github.com/ernolf/ncmake/issues/515)). `workflows-update` reinstalls an installed file that still lacks a fix, even when its template is unchanged. When a template no longer has the text a fix replaces, the install warns: upstream has changed it, and the fix goes from ncmake.
 
